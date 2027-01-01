@@ -48,6 +48,7 @@ room {
 }
 
 dependencies {
+    implementation(project(":parser"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
