@@ -53,7 +53,7 @@ Speech recognition often isn't available on emulators. There, use the keyboard b
 
 ## License
 
-TellTail is released under the [MIT License](LICENSE).
+TellTail is proprietary software; all rights reserved. See [LICENSE](LICENSE). The source is public for viewing only: copying, modifying, distributing or using it requires prior written permission.
 
 ## Third-party assets
 
