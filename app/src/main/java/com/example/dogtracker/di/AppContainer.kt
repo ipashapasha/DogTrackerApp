@@ -5,6 +5,7 @@ import com.example.dogtracker.data.db.AppDatabase
 import com.example.dogtracker.data.repo.DogRepository
 import com.example.dogtracker.data.repo.EventRepository
 import com.example.dogtracker.data.repo.ParserContextRepository
+import com.example.dogtracker.data.repo.RecordRepository
 import com.example.dogtracker.data.repo.ScheduleRepository
 import com.example.dogtracker.data.repo.dateTicker
 import com.example.dogtracker.data.settings.DataStoreSettingsRepository
@@ -49,6 +50,14 @@ class AppContainer(context: Context) {
     )
 
     val parserContextRepository = ParserContextRepository(
+        dogRepository,
+        database.procedureTypeDao(),
+        database.eventDao(),
+        now,
+        zone,
+    )
+
+    val recordRepository = RecordRepository(
         dogRepository,
         database.procedureTypeDao(),
         database.eventDao(),

@@ -108,23 +108,43 @@
     <string name="voice_typing_title">Type what you did</string>
     <string name="voice_typing_placeholder">For example: bathed yesterday</string>
 
-    <string name="voice_understood_title">Here\'s what I got</string>
-    <string name="voice_understood_note">Nothing is saved yet: saving and review come in the next step.</string>
-    <string name="voice_understood_nothing">Didn\'t understand. It could be saved as a note.</string>
-    <string name="voice_understood_correction">Date correction: %1$s</string>
-    <string name="voice_understood_edit">Edit</string>
-    <string name="voice_confidence_high">All clear: would save right away</string>
-    <string name="voice_confidence_medium">Would ask to review</string>
-    <string name="voice_confidence_low">Would ask again</string>
-    <string name="voice_draft_weight">Weight</string>
     <string name="voice_draft_note">Note</string>
-    <string name="voice_draft_profile">Dog profile</string>
-    <string name="voice_draft_custom">Custom procedure</string>
-    <string name="voice_draft_now">now</string>
-    <string name="voice_draft_no_value">no number</string>
-    <string name="voice_flag_future">in the future, a plan</string>
-    <string name="voice_flag_new_word">new word</string>
-    <string name="voice_flag_weight_jump">weight jump</string>
-    <string name="voice_flag_missing_value">no number</string>
-    <string name="voice_flag_implicit_type">number without “weight”</string>
+    <string name="voice_confirm_title">Save this?</string>
+    <string name="voice_when">When</string>
+    <string name="voice_plan_when">Plan for</string>
+    <string name="voice_drug">Drug</string>
+    <string name="voice_drug_add">add</string>
+    <string name="voice_next">Next</string>
+    <string name="voice_weight_title">Weight %1$s</string>
+    <string name="voice_fix">Correct</string>
+    <plurals name="voice_save_records">
+        <item quantity="one">Save %d record</item>
+        <item quantity="other">Save %d records</item>
+    </plurals>
+    <string name="voice_confirm_hint_voice">You can say “no, day before yesterday” or “weight eighteen point eight” to fix a record</string>
+    <string name="voice_confirm_hint_text">You can type “no, day before yesterday” or “weight 18.8” to fix a record</string>
+    <string name="voice_correction_missed">Didn\'t get the correction. Try, for example, “no, yesterday”</string>
+    <string name="voice_drug_hint">For example: Bravecto</string>
+
+    <string name="voice_you_said">You said: “%1$s”</string>
+    <string name="voice_clarify_weight_title">Didn\'t catch the number. What\'s the weight?</string>
+    <string name="voice_clarify_weight_caption">First option: the last weight. Others: what sounded similar.</string>
+    <string name="voice_clarify_weight_caption_last">That\'s the last weight.</string>
+    <string name="voice_clarify_weight_caption_heard">Options: what sounded similar.</string>
+    <string name="voice_exact">Exact</string>
+    <string name="voice_kg">kg</string>
+    <string name="voice_say_again">Say it again</string>
+    <string name="voice_dont_save">Don\'t save</string>
+    <string name="voice_clarify_nothing_title">Didn\'t understand what to record</string>
+    <string name="voice_clarify_nothing_body">You can keep the phrase as a note or say it differently.</string>
+    <string name="voice_save_as_note">Save as a note</string>
+
+    <string name="voice_saved_procedure">Logged: %1$s, %2$s.\nNext time: %3$s</string>
+    <string name="voice_saved_plan">Planned: %1$s for %2$s</string>
+    <string name="voice_saved_weight">Logged: weight %1$s, %2$s</string>
+    <string name="voice_saved_note">Logged a note, %1$s</string>
+    <plurals name="voice_saved_many">
+        <item quantity="one">Logged %d record</item>
+        <item quantity="other">Logged %d records</item>
+    </plurals>
 </resources>

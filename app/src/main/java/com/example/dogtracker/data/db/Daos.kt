@@ -92,6 +92,26 @@ interface EventDao {
         }
         return id
     }
+
+    @Insert
+    suspend fun insertPlan(plan: Plan): Long
+
+    @Query("DELETE FROM plans WHERE id = :id")
+    suspend fun deletePlan(id: Long)
+
+    /**
+     * Saves a voice or text phrase in one go. Events first, so a plan of the same type
+     * said in the same phrase stays open. Returns (event ids, plan ids).
+     */
+    @Transaction
+    suspend fun insertRecords(events: List<Event>, plans: List<Plan>): Pair<List<Long>, List<Long>> =
+        events.map { insertClosingPlans(it) } to plans.map { insertPlan(it) }
+
+    @Transaction
+    suspend fun deleteRecords(eventIds: List<Long>, planIds: List<Long>) {
+        eventIds.forEach { delete(it) }
+        planIds.forEach { deletePlan(it) }
+    }
 }
 
 @Dao

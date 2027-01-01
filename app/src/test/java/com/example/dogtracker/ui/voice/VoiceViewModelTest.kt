@@ -1,13 +1,15 @@
 package com.example.dogtracker.ui.voice
 
+import com.example.dogtracker.data.db.BuiltInProcedure
 import com.example.dogtracker.data.db.Event
 import com.example.dogtracker.data.db.EventKind
 import com.example.dogtracker.data.db.EventSource
+import com.example.dogtracker.data.db.ProcedureType
 import com.example.dogtracker.data.repo.DogRepository
 import com.example.dogtracker.data.repo.ParserContextRepository
-import com.example.dogtracker.parser.Confidence
+import com.example.dogtracker.data.repo.RecordRepository
+import com.example.dogtracker.data.repo.ScheduleRepository
 import com.example.dogtracker.parser.DraftFlag
-import com.example.dogtracker.parser.DraftKind
 import com.example.dogtracker.parser.Lang
 import com.example.dogtracker.testing.FakeDaos
 import com.example.dogtracker.testing.FakeSettingsRepository
@@ -25,20 +27,35 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneOffset
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class VoiceViewModelTest {
+    // Friday 1 Jan 2027, noon UTC.
     private val now = Instant.parse("2027-01-01T12:00:00Z")
     private val daos = FakeDaos()
     private val settings = FakeSettingsRepository()
+    private val cancelledReminders = mutableListOf<Long>()
+
+    private val dewormId = 2L
+    private val vaccineId = 3L
+    private val nailsId = 4L
+    private val bathId = 5L
 
     @Before
-    fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
+    fun setUp() {
+        Dispatchers.setMain(StandardTestDispatcher())
+        daos.types.value = BuiltInProcedure.entries.mapIndexed { i, kind ->
+            ProcedureType(id = i + 1L, dogId = 1, builtIn = kind, intervalDays = kind.defaultIntervalDays)
+        }
+    }
 
     @After
     fun tearDown() = Dispatchers.resetMain()
@@ -46,10 +63,21 @@ class VoiceViewModelTest {
     private fun viewModel(voice: FakeVoiceInput = FakeVoiceInput()): VoiceViewModel {
         val dogs = DogRepository(daos.dogDao)
         val contexts = ParserContextRepository(dogs, daos.procedureTypeDao, daos.eventDao, { now }, { ZoneOffset.UTC })
-        return VoiceViewModel(voice, contexts, settings)
+        val records = RecordRepository(dogs, daos.procedureTypeDao, daos.eventDao, { now }, { ZoneOffset.UTC })
+        val schedule = ScheduleRepository(dogs, daos.procedureTypeDao, daos.eventDao, daos.planDao) { ZoneOffset.UTC }
+        return VoiceViewModel(voice, contexts, records, schedule, settings) { cancelledReminders += it }
     }
 
     private fun VoiceViewModel.sheet() = uiState.value.sheet
+
+    private fun VoiceViewModel.review() = when (val sheet = sheet()) {
+        is VoiceSheet.Confirm -> sheet.review
+        is VoiceSheet.ClarifyWeight -> sheet.review
+        else -> error("no review in $sheet")
+    }
+
+    private fun weightEvent(grams: Int) =
+        Event(id = 1, dogId = 1, kind = EventKind.WEIGHT, at = now, weightGrams = grams, source = EventSource.TAP, createdAt = now)
 
     @Test
     fun `granted microphone starts listening in the app language`() = runTest {
@@ -81,7 +109,7 @@ class VoiceViewModelTest {
     }
 
     @Test
-    fun `final hypotheses are parsed and the best one is picked`() = runTest {
+    fun `a confident phrase is saved right away and can be undone`() = runTest {
         val voice = FakeVoiceInput()
         val vm = viewModel(voice)
         vm.onMicClick(MicPermission.GRANTED)
@@ -90,31 +118,51 @@ class VoiceViewModelTest {
         voice.state.value = VoiceState.Result(listOf("вес кило", "вес 18 и 6"), emptyList())
         advanceUntilIdle()
 
-        val sheet = vm.sheet() as VoiceSheet.Understood
-        assertEquals("вес 18 и 6", sheet.phrase)
-        assertEquals(listOf("вес кило"), sheet.alternatives)
-        assertEquals(EventSource.VOICE, sheet.source)
-        assertEquals(18_600, sheet.result.drafts.single().weightGrams)
+        assertEquals(VoiceSheet.Hidden, vm.sheet())
+        val event = daos.events.value.single()
+        assertEquals(EventKind.WEIGHT, event.kind)
+        assertEquals(18_600, event.weightGrams)
+        assertEquals(EventSource.VOICE, event.source)
+
+        vm.undo(vm.uiState.value.saved!!)
+        advanceUntilIdle()
+        assertTrue(daos.events.value.isEmpty())
+        assertNull(vm.uiState.value.saved)
+    }
+
+    @Test
+    fun `a procedure by voice closes its reminder`() = runTest {
+        val vm = viewModel()
+
+        vm.submitText("искупал вчера вечером")
+        advanceUntilIdle()
+
+        val event = daos.events.value.single()
+        assertEquals(bathId, event.procedureTypeId)
+        assertEquals(Instant.parse("2026-12-31T20:00:00Z"), event.at)
+        assertEquals(EventSource.TEXT, event.source)
+        assertEquals(listOf(bathId), cancelledReminders)
+        assertEquals(LocalDate.of(2027, 1, 21), vm.uiState.value.saved!!.items.single().nextDue)
     }
 
     @Test
     fun `the parser gets the last weight and known drugs from the database`() = runTest {
         daos.events.value = listOf(
-            Event(id = 1, dogId = 1, kind = EventKind.WEIGHT, at = now, weightGrams = 18_400, source = EventSource.TAP, createdAt = now),
+            weightEvent(18_400),
             Event(id = 2, dogId = 1, kind = EventKind.PROCEDURE, at = now, drug = "Мильбемакс", source = EventSource.VOICE, createdAt = now),
         )
         val vm = viewModel()
 
         vm.submitText("вес 21 кг")
         advanceUntilIdle()
-        val weight = (vm.sheet() as VoiceSheet.Understood).result.drafts.single()
-        assertTrue(DraftFlag.WEIGHT_JUMP in weight.flags)
+        assertTrue(DraftFlag.WEIGHT_JUMP in vm.review().drafts.single().draft.flags)
+        vm.dismiss()
 
+        // A drug already used in a record is known, so the phrase is saved without review.
         vm.submitText("дал мильбемакс от глистов")
         advanceUntilIdle()
-        val deworm = vm.sheet() as VoiceSheet.Understood
-        assertEquals(Confidence.HIGH, deworm.result.confidence)
-        assertEquals(EventSource.TEXT, deworm.source)
+        assertEquals(VoiceSheet.Hidden, vm.sheet())
+        assertEquals(dewormId, daos.events.value.last().procedureTypeId)
     }
 
     @Test
@@ -130,7 +178,163 @@ class VoiceViewModelTest {
         advanceUntilIdle()
 
         assertEquals(VoiceState.Idle, voice.state.value)
-        assertEquals(DraftKind.PROCEDURE, (vm.sheet() as VoiceSheet.Understood).result.drafts.single().kind)
+        assertEquals(nailsId, daos.events.value.single().procedureTypeId)
+    }
+
+    @Test
+    fun `several records go to review and only the checked ones are saved`() = runTest {
+        val vm = viewModel()
+        vm.submitText("подстриг когти и искупал")
+        advanceUntilIdle()
+        assertEquals(2, vm.review().drafts.size)
+        assertTrue(daos.events.value.isEmpty())
+
+        vm.toggleDraft(1)
+        vm.saveReview()
+        advanceUntilIdle()
+
+        assertEquals(listOf(nailsId), daos.events.value.map { it.procedureTypeId })
+        assertEquals(VoiceSheet.Hidden, vm.sheet())
+    }
+
+    @Test
+    fun `a date said during review corrects the drafts`() = runTest {
+        val vm = viewModel()
+        vm.submitText("клещи и вес 18 и 6")
+        advanceUntilIdle()
+
+        vm.startCorrection(MicPermission.GRANTED)
+        advanceUntilIdle()
+        // A typed phrase is corrected by typing.
+        assertTrue(vm.sheet() is VoiceSheet.Typing)
+        vm.submitText("нет, позавчера")
+        advanceUntilIdle()
+
+        val dates = vm.review().drafts.map { it.draft.at.toLocalDate() }
+        assertEquals(listOf(LocalDate.of(2026, 12, 30), LocalDate.of(2026, 12, 30)), dates)
+        assertTrue(daos.events.value.isEmpty())
+    }
+
+    @Test
+    fun `a weight said during review replaces the weight`() = runTest {
+        val voice = FakeVoiceInput()
+        val vm = viewModel(voice)
+        vm.onMicClick(MicPermission.GRANTED)
+        advanceUntilIdle()
+        voice.state.value = VoiceState.Result(listOf("клещи вчера, вес 18 и 6"), emptyList())
+        advanceUntilIdle()
+
+        vm.startCorrection(MicPermission.GRANTED)
+        advanceUntilIdle()
+        assertTrue(vm.sheet() is VoiceSheet.Listening)
+        voice.state.value = VoiceState.Result(listOf("вес восемнадцать и восемь"), emptyList())
+        advanceUntilIdle()
+
+        val review = vm.review()
+        assertEquals(2, review.drafts.size)
+        assertEquals(18_800, review.drafts[1].draft.weightGrams)
+    }
+
+    @Test
+    fun `a correction that changes nothing is reported`() = runTest {
+        val vm = viewModel()
+        vm.submitText("когти и купание")
+        advanceUntilIdle()
+        vm.startCorrection(MicPermission.GRANTED)
+
+        vm.submitText("ну")
+        advanceUntilIdle()
+
+        assertTrue(vm.review().correctionMissed)
+    }
+
+    @Test
+    fun `backing out of a correction returns to the review`() = runTest {
+        val vm = viewModel()
+        vm.submitText("когти и купание")
+        advanceUntilIdle()
+        vm.startCorrection(MicPermission.GRANTED)
+
+        vm.dismiss()
+        advanceUntilIdle()
+        assertTrue(vm.sheet() is VoiceSheet.Confirm)
+
+        vm.dismiss()
+        advanceUntilIdle()
+        assertEquals(VoiceSheet.Hidden, vm.sheet())
+        assertTrue(daos.events.value.isEmpty())
+    }
+
+    @Test
+    fun `a future procedure is saved as a plan`() = runTest {
+        val vm = viewModel()
+        vm.submitText("прививка от бешенства 14 марта")
+        advanceUntilIdle()
+        assertTrue(vm.sheet() is VoiceSheet.Confirm)
+
+        vm.saveReview()
+        advanceUntilIdle()
+
+        assertTrue(daos.events.value.isEmpty())
+        val plan = daos.plans.value.single()
+        assertEquals(vaccineId, plan.procedureTypeId)
+        assertEquals(LocalDate.of(2027, 3, 14), plan.dueDate)
+        assertTrue(vm.uiState.value.saved!!.items.single().isPlan)
+
+        vm.undo(vm.uiState.value.saved!!)
+        advanceUntilIdle()
+        assertTrue(daos.plans.value.isEmpty())
+    }
+
+    @Test
+    fun `date and drug can be changed by tap`() = runTest {
+        val vm = viewModel()
+        vm.submitText("глистогонное мильбемакс и когти")
+        advanceUntilIdle()
+
+        vm.setDraftDate(0, LocalDate.of(2026, 12, 28), LocalTime.of(9, 30))
+        vm.setDraftDrug(0, "  Дронтал ")
+        vm.saveReview()
+        advanceUntilIdle()
+
+        val deworm = daos.events.value.first { it.procedureTypeId == dewormId }
+        assertEquals(Instant.parse("2026-12-28T09:30:00Z"), deworm.at)
+        assertEquals("Дронтал", deworm.drug)
+    }
+
+    @Test
+    fun `a missing weight is asked with the last weight as an option`() = runTest {
+        daos.events.value = listOf(weightEvent(18_400))
+        val voice = FakeVoiceInput()
+        val vm = viewModel(voice)
+        vm.onMicClick(MicPermission.GRANTED)
+        advanceUntilIdle()
+
+        voice.state.value = VoiceState.Result(listOf("вес кило"), emptyList())
+        advanceUntilIdle()
+        val sheet = vm.sheet() as VoiceSheet.ClarifyWeight
+        assertEquals(listOf(18_400), sheet.options)
+        assertTrue(sheet.firstIsLast)
+
+        vm.chooseWeight(18_600)
+        advanceUntilIdle()
+        assertEquals(VoiceSheet.Hidden, vm.sheet())
+        assertEquals(18_600, daos.events.value.last().weightGrams)
+    }
+
+    @Test
+    fun `nothing understood can be kept as a note`() = runTest {
+        val vm = viewModel()
+        vm.submitText("ну нет")
+        advanceUntilIdle()
+        assertEquals(VoiceSheet.ClarifyNothing("ну нет", EventSource.TEXT), vm.sheet())
+
+        vm.saveAsNote()
+        advanceUntilIdle()
+
+        val note = daos.events.value.single()
+        assertEquals(EventKind.NOTE, note.kind)
+        assertEquals("ну нет", note.note)
     }
 
     @Test

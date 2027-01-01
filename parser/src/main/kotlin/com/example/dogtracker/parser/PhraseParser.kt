@@ -209,7 +209,7 @@ object PhraseParser {
                 weight?.used?.forEach { spans += span(tokens[it], SpanKind.VALUE) }
                 if (weight == null) {
                     flags += DraftFlag.MISSING_VALUE
-                } else if (isJump(weight.grams, context.lastWeightGrams)) {
+                } else if (isWeightJump(weight.grams, context.lastWeightGrams)) {
                     flags += DraftFlag.WEIGHT_JUMP
                 }
                 Draft(
@@ -312,7 +312,8 @@ object PhraseParser {
     private fun formatNumber(value: Double): String =
         if (value == Math.floor(value)) value.toInt().toString() else value.toString()
 
-    private fun isJump(grams: Int, last: Int?): Boolean = last != null && last > 0 && abs(grams - last) * 10 >= last
+    /** Weight differs from the last one by 10% or more. */
+    fun isWeightJump(grams: Int, last: Int?): Boolean = last != null && last > 0 && abs(grams - last) * 10 >= last
 
     private fun confidence(flags: Set<DraftFlag>): Confidence = when {
         DraftFlag.MISSING_VALUE in flags -> Confidence.LOW
@@ -364,7 +365,7 @@ object PhraseParser {
                 val weight = readWeight(tokens, tokens.indices.filter { it !in date.consumed })
                     ?: return ParseResult(emptyList(), Confidence.LOW)
                 val flags = mutableSetOf(DraftFlag.IMPLICIT_TYPE)
-                if (isJump(weight.grams, context.lastWeightGrams)) flags += DraftFlag.WEIGHT_JUMP
+                if (isWeightJump(weight.grams, context.lastWeightGrams)) flags += DraftFlag.WEIGHT_JUMP
                 if (date.date?.isAfter(context.today) == true) flags += DraftFlag.FUTURE
                 val draft = Draft(
                     kind = DraftKind.WEIGHT,

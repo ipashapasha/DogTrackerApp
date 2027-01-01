@@ -24,7 +24,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -62,7 +61,6 @@ import com.example.dogtracker.ui.components.DueRowGroup
 import com.example.dogtracker.ui.components.NotificationsOffBanner
 import com.example.dogtracker.ui.components.SectionHeader
 import com.example.dogtracker.ui.components.ShortDateFormatter
-import com.example.dogtracker.ui.components.UndoSnackbar
 import com.example.dogtracker.ui.components.procedureIcon
 import com.example.dogtracker.ui.components.procedureName
 import com.example.dogtracker.ui.components.rememberShortDateFormatter
@@ -75,10 +73,11 @@ import java.time.LocalDate
 fun TodayScreen(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
+    /** The app-wide host, shared with voice records, so only one "Записал" bar shows at a time. */
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     viewModel: TodayViewModel = viewModel(factory = TodayViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
 
     // Re-checked on resume: the user may have just changed it in system settings.
@@ -100,7 +99,6 @@ fun TodayScreen(
         }
         TodayContent(
             state = current,
-            snackbarHostState = snackbarHostState,
             onMarkDone = viewModel::markDone,
             modifier = modifier,
             contentPadding = contentPadding,
@@ -151,7 +149,6 @@ private fun UndoSnackbarEffect(
 @Composable
 fun TodayContent(
     state: TodayUiState,
-    snackbarHostState: SnackbarHostState,
     onMarkDone: (ProcedureType) -> Unit,
     modifier: Modifier = Modifier,
     /** Space taken by the floating navigation bar; content scrolls under it. */
@@ -233,12 +230,6 @@ fun TodayContent(
             }
         }
 
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = bottomInset),
-        ) { data -> UndoSnackbar(data) }
     }
 }
 
@@ -392,7 +383,6 @@ private fun TodayContentPreview() {
                     today,
                 ),
             ),
-            snackbarHostState = remember { SnackbarHostState() },
             onMarkDone = {},
         )
     }

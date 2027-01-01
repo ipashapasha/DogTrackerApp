@@ -69,6 +69,11 @@ class FakeDaos {
             plans.update { list -> list.map { if (it.doneEventId == id) it.copy(doneEventId = null) else it } }
         }
 
+        override suspend fun insertPlan(plan: Plan): Long =
+            (nextId++).also { id -> plans.update { it + plan.copy(id = id) } }
+
+        override suspend fun deletePlan(id: Long) = plans.update { list -> list.filterNot { it.id == id } }
+
         override suspend fun closeOpenPlans(procedureTypeId: Long, eventId: Long) = plans.update { list ->
             list.map {
                 if (it.procedureTypeId == procedureTypeId && it.doneEventId == null) it.copy(doneEventId = eventId) else it

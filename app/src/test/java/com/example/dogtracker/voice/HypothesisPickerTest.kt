@@ -11,17 +11,17 @@ import java.time.ZonedDateTime
 
 class HypothesisPickerTest {
     private val context = ParserContext(now = ZonedDateTime.of(2027, 1, 1, 12, 0, 0, 0, ZoneOffset.UTC), lang = Lang.RU)
-    private fun pick(vararg hypotheses: String) = pickBestParse(hypotheses.toList()) { PhraseParser.parse(it, context) }
+    private fun pick(vararg hypotheses: String) = pickBestParse(hypotheses.map { PhraseParser.parse(it, context) })
 
     @Test
     fun `a more confident later hypothesis wins`() {
         // The recognizer lost the number in its top guess: that parse needs clarification.
-        assertEquals(1, pick("вес кило", "вес 18 кило")?.index)
+        assertEquals(1, pick("вес кило", "вес 18 кило"))
     }
 
     @Test
     fun `on a tie the recognizer order decides`() {
-        assertEquals(0, pick("искупал вчера", "подстриг когти")?.index)
+        assertEquals(0, pick("искупал вчера", "подстриг когти"))
     }
 
     @Test

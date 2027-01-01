@@ -20,8 +20,11 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -40,12 +43,14 @@ import com.example.dogtracker.ui.components.FloatingNavBar
 import com.example.dogtracker.ui.components.FloatingNavBarHeight
 import com.example.dogtracker.ui.components.FloatingNavBarMargin
 import com.example.dogtracker.ui.components.NavBarItem
+import com.example.dogtracker.ui.components.UndoSnackbar
 import com.example.dogtracker.ui.components.VoiceBar
 import com.example.dogtracker.ui.components.VoiceBarHeight
 import com.example.dogtracker.ui.dog.DogScreen
 import com.example.dogtracker.ui.history.HistoryScreen
 import com.example.dogtracker.ui.theme.DogTrackerTheme
 import com.example.dogtracker.ui.today.TodayScreen
+import com.example.dogtracker.ui.voice.VoiceSavedSnackbarEffect
 import com.example.dogtracker.ui.voice.VoiceSheetHost
 import com.example.dogtracker.ui.voice.VoiceViewModel
 import com.example.dogtracker.ui.voice.rememberMicPermission
@@ -99,6 +104,7 @@ fun DogTrackerApp(voiceViewModel: VoiceViewModel = viewModel(factory = VoiceView
         WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val contentPadding = PaddingValues(bottom = navBarSpace)
     val voiceContentPadding = PaddingValues(bottom = navBarSpace + VoiceBarHeight + FloatingNavBarMargin)
+    val snackbarHostState = remember { SnackbarHostState() }
 
     Box(
         Modifier
@@ -116,7 +122,9 @@ fun DogTrackerApp(voiceViewModel: VoiceViewModel = viewModel(factory = VoiceView
             popEnterTransition = { tabEnter },
             popExitTransition = { tabExit },
         ) {
-            composable<TodayRoute> { TodayScreen(contentPadding = voiceContentPadding) }
+            composable<TodayRoute> {
+                TodayScreen(contentPadding = voiceContentPadding, snackbarHostState = snackbarHostState)
+            }
             composable<HistoryRoute> { HistoryScreen(contentPadding = voiceContentPadding) }
             composable<DogRoute> { DogScreen(contentPadding = contentPadding) }
         }
@@ -153,7 +161,22 @@ fun DogTrackerApp(voiceViewModel: VoiceViewModel = viewModel(factory = VoiceView
                 .navigationBarsPadding(),
         )
 
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(
+                    bottom = (if (showVoiceBar) voiceContentPadding else contentPadding).calculateBottomPadding(),
+                ),
+        ) { data -> UndoSnackbar(data) }
+
         VoiceSheetHost(voiceViewModel)
+        VoiceSavedSnackbarEffect(
+            message = voiceState.saved,
+            snackbarHostState = snackbarHostState,
+            onUndo = voiceViewModel::undo,
+            onDismissed = voiceViewModel::undoDismissed,
+        )
     }
 }
 

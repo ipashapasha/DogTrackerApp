@@ -83,6 +83,8 @@ import com.example.dogtracker.ui.theme.Dimens
 import com.example.dogtracker.voice.VoiceError
 import com.example.dogtracker.voice.VoiceMode
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.LocalTime
 
 /** What the sheet's buttons do; kept apart from the ViewModel so the content can be previewed. */
 class VoiceSheetActions(
@@ -96,6 +98,14 @@ class VoiceSheetActions(
     val onDownloadLanguage: () -> Unit = {},
     /** Cancel, or close after the result. */
     val onClose: () -> Unit = {},
+    val onToggleDraft: (index: Int) -> Unit = {},
+    val onDraftDate: (index: Int, LocalDate?, LocalTime?) -> Unit = { _, _, _ -> },
+    val onDraftDrug: (index: Int, String?) -> Unit = { _, _ -> },
+    /** "Исправить" / "Сказать ещё раз" on review: the next phrase edits the drafts. */
+    val onCorrect: () -> Unit = {},
+    val onSaveReview: () -> Unit = {},
+    val onChooseWeight: (grams: Int) -> Unit = {},
+    val onSaveAsNote: () -> Unit = {},
 )
 
 private fun hasMicPermission(context: Context) =
@@ -120,7 +130,7 @@ fun rememberMicPermission(asked: Boolean): () -> MicPermission {
     }
 }
 
-/** The voice bottom sheet: listening, permission, errors, keyboard input and (until step 7) the parse result. */
+/** The voice bottom sheet: listening, permission, errors, keyboard input, review and clarification. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VoiceSheetHost(viewModel: VoiceViewModel) {
@@ -164,13 +174,21 @@ fun VoiceSheetHost(viewModel: VoiceViewModel) {
         onClose = {
             scope.launch { sheetState.hide() }.invokeOnCompletion { viewModel.dismiss() }
         },
+        onToggleDraft = viewModel::toggleDraft,
+        onDraftDate = viewModel::setDraftDate,
+        onDraftDrug = viewModel::setDraftDrug,
+        onCorrect = { viewModel.startCorrection(micPermission()) },
+        onSaveReview = viewModel::saveReview,
+        onChooseWeight = viewModel::chooseWeight,
+        onSaveAsNote = viewModel::saveAsNote,
     )
 
     ModalBottomSheet(
         onDismissRequest = viewModel::dismiss,
         sheetState = sheetState,
         shape = DogShapes.sheet,
-        containerColor = MaterialTheme.colorScheme.surface,
+        // White cards on the review sheet sit on the page background, as in the mockup.
+        containerColor = if (sheet is VoiceSheet.Confirm) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.surface,
     ) {
         VoiceSheetContent(state = state, actions = actions, animate = animationsEnabled())
     }
@@ -258,7 +276,9 @@ fun VoiceSheetContent(
                 voiceAvailable = state.mode != VoiceMode.UNAVAILABLE,
                 actions = actions,
             )
-            is VoiceSheet.Understood -> UnderstoodContent(sheet, actions)
+            is VoiceSheet.Confirm -> ConfirmContent(sheet.review, state.procedureTypes, actions)
+            is VoiceSheet.ClarifyWeight -> ClarifyWeightContent(sheet, state.mode != VoiceMode.UNAVAILABLE, actions)
+            is VoiceSheet.ClarifyNothing -> ClarifyNothingContent(sheet, actions)
         }
     }
 }

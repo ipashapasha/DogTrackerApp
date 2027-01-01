@@ -124,23 +124,47 @@
     <string name="voice_typing_title">Напишите, что сделали</string>
     <string name="voice_typing_placeholder">Например: искупал вчера</string>
 
-    <string name="voice_understood_title">Понял так</string>
-    <string name="voice_understood_note">Пока ничего не сохраняется: сохранение и проверка появятся на следующем шаге.</string>
-    <string name="voice_understood_nothing">Ничего не понял. Можно будет сохранить как заметку.</string>
-    <string name="voice_understood_correction">Исправление даты: %1$s</string>
-    <string name="voice_understood_edit">Изменить</string>
-    <string name="voice_confidence_high">Всё ясно: сохраню сразу</string>
-    <string name="voice_confidence_medium">Покажу на проверку</string>
-    <string name="voice_confidence_low">Переспрошу</string>
-    <string name="voice_draft_weight">Вес</string>
     <string name="voice_draft_note">Заметка</string>
-    <string name="voice_draft_profile">Профиль собаки</string>
-    <string name="voice_draft_custom">Своя процедура</string>
-    <string name="voice_draft_now">сейчас</string>
-    <string name="voice_draft_no_value">без числа</string>
-    <string name="voice_flag_future">в будущем, это план</string>
-    <string name="voice_flag_new_word">новое слово</string>
-    <string name="voice_flag_weight_jump">скачок веса</string>
-    <string name="voice_flag_missing_value">нет числа</string>
-    <string name="voice_flag_implicit_type">число без слова «вес»</string>
+    <string name="voice_confirm_title">Записать это?</string>
+    <string name="voice_when">Когда</string>
+    <string name="voice_plan_when">Запланировать на</string>
+    <string name="voice_drug">Препарат</string>
+    <string name="voice_drug_add">добавить</string>
+    <string name="voice_next">Следующая</string>
+    <string name="voice_weight_title">Вес %1$s</string>
+    <string name="voice_fix">Исправить</string>
+    <plurals name="voice_save_records">
+        <item quantity="one">Сохранить %d запись</item>
+        <item quantity="few">Сохранить %d записи</item>
+        <item quantity="many">Сохранить %d записей</item>
+        <item quantity="other">Сохранить %d записи</item>
+    </plurals>
+    <string name="voice_confirm_hint_voice">Можно сказать «нет, позавчера» или «вес восемнадцать и восемь», и запись поправится</string>
+    <string name="voice_confirm_hint_text">Можно написать «нет, позавчера» или «вес 18,8», и запись поправится</string>
+    <string name="voice_correction_missed">Не понял исправление. Попробуйте, например, «нет, позавчера»</string>
+    <string name="voice_drug_hint">Например: бравекто</string>
+
+    <string name="voice_you_said">Вы сказали: «%1$s»</string>
+    <string name="voice_clarify_weight_title">Не расслышал число. Какой вес?</string>
+    <string name="voice_clarify_weight_caption">Первый вариант: прошлый вес. Остальные: что похоже на сказанное.</string>
+    <string name="voice_clarify_weight_caption_last">Это прошлый вес.</string>
+    <string name="voice_clarify_weight_caption_heard">Варианты: что похоже на сказанное.</string>
+    <string name="voice_exact">Точно</string>
+    <string name="voice_kg">кг</string>
+    <string name="voice_say_again">Сказать ещё раз</string>
+    <string name="voice_dont_save">Не сохранять</string>
+    <string name="voice_clarify_nothing_title">Не понял, что записать</string>
+    <string name="voice_clarify_nothing_body">Можно сохранить фразу как заметку или сказать иначе.</string>
+    <string name="voice_save_as_note">Сохранить как заметку</string>
+
+    <string name="voice_saved_procedure">Записал: %1$s, %2$s.\nСледующий раз — %3$s</string>
+    <string name="voice_saved_plan">Запланировал: %1$s на %2$s</string>
+    <string name="voice_saved_weight">Записал: вес %1$s, %2$s</string>
+    <string name="voice_saved_note">Записал заметку, %1$s</string>
+    <plurals name="voice_saved_many">
+        <item quantity="one">Записал %d запись</item>
+        <item quantity="few">Записал %d записи</item>
+        <item quantity="many">Записал %d записей</item>
+        <item quantity="other">Записал %d записи</item>
+    </plurals>
 </resources>
