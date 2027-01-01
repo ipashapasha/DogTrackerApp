@@ -1,0 +1,30 @@
+package com.example.dogtracker.di
+
+import android.content.Context
+import com.example.dogtracker.data.db.AppDatabase
+import com.example.dogtracker.data.repo.DogRepository
+import com.example.dogtracker.data.repo.EventRepository
+import com.example.dogtracker.data.repo.ScheduleRepository
+import java.time.Instant
+import java.time.ZoneId
+
+/** Hand-written dependency container (no Hilt in the MVP). One instance lives in the Application. */
+class AppContainer(context: Context) {
+    // Read on every call so a time zone change takes effect without restarting the app.
+    private val now: () -> Instant = Instant::now
+    private val zone: () -> ZoneId = ZoneId::systemDefault
+
+    val database: AppDatabase = AppDatabase.build(context)
+
+    val dogRepository = DogRepository(database.dogDao())
+
+    val eventRepository = EventRepository(dogRepository, database.eventDao(), now)
+
+    val scheduleRepository = ScheduleRepository(
+        dogRepository,
+        database.procedureTypeDao(),
+        database.eventDao(),
+        database.planDao(),
+        zone,
+    )
+}

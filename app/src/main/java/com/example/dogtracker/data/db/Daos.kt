@@ -1,0 +1,98 @@
+package com.example.dogtracker.data.db
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
+import java.time.Instant
+
+@Dao
+interface DogDao {
+    @Query("SELECT * FROM dogs ORDER BY id LIMIT 1")
+    fun observeFirst(): Flow<Dog?>
+
+    @Query("SELECT id FROM dogs ORDER BY id LIMIT 1")
+    suspend fun firstId(): Long?
+
+    @Insert
+    suspend fun insert(dog: Dog): Long
+
+    @Update
+    suspend fun update(dog: Dog)
+}
+
+@Dao
+interface ProcedureTypeDao {
+    @Query("SELECT * FROM procedure_types WHERE dogId = :dogId ORDER BY id")
+    fun observeAll(dogId: Long): Flow<List<ProcedureType>>
+
+    @Insert
+    suspend fun insert(type: ProcedureType): Long
+
+    @Update
+    suspend fun update(type: ProcedureType)
+}
+
+/** Latest recorded event per procedure type. */
+data class LastProcedureEvent(
+    val procedureTypeId: Long,
+    val lastAt: Instant,
+)
+
+@Dao
+interface EventDao {
+    @Query("SELECT * FROM events WHERE id = :id")
+    suspend fun get(id: Long): Event?
+
+    @Query(
+        """
+        SELECT procedureTypeId, MAX(at) AS lastAt FROM events
+        WHERE dogId = :dogId AND kind = 'PROCEDURE' AND procedureTypeId IS NOT NULL
+        GROUP BY procedureTypeId
+        """
+    )
+    fun observeLastProcedureEvents(dogId: Long): Flow<List<LastProcedureEvent>>
+
+    @Query(
+        """
+        SELECT * FROM events WHERE dogId = :dogId AND kind = 'WEIGHT'
+        ORDER BY at DESC, id DESC LIMIT 1
+        """
+    )
+    fun observeLatestWeight(dogId: Long): Flow<Event?>
+
+    @Insert
+    suspend fun insert(event: Event): Long
+
+    @Query("DELETE FROM events WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query(
+        """
+        UPDATE plans SET doneEventId = :eventId
+        WHERE procedureTypeId = :procedureTypeId AND doneEventId IS NULL
+        """
+    )
+    suspend fun closeOpenPlans(procedureTypeId: Long, eventId: Long)
+
+    /** Inserts the event and closes open plans of the same procedure type. */
+    @Transaction
+    suspend fun insertClosingPlans(event: Event): Long {
+        val id = insert(event)
+        if (event.kind == EventKind.PROCEDURE && event.procedureTypeId != null) {
+            closeOpenPlans(event.procedureTypeId, id)
+        }
+        return id
+    }
+}
+
+@Dao
+interface PlanDao {
+    @Query("SELECT * FROM plans WHERE dogId = :dogId AND doneEventId IS NULL ORDER BY dueDate")
+    fun observeOpen(dogId: Long): Flow<List<Plan>>
+
+    @Insert
+    suspend fun insert(plan: Plan): Long
+}
