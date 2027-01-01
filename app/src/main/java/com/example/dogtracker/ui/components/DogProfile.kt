@@ -1,10 +1,12 @@
 package com.example.dogtracker.ui.components
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,13 +18,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
-import android.text.format.DateFormat
 import com.example.dogtracker.DogTrackerApplication
 import com.example.dogtracker.R
 import com.example.dogtracker.data.db.Dog
@@ -41,7 +43,7 @@ fun rememberDogPhoto(photo: String?, size: Dp): ImageBitmap? {
     return bitmap
 }
 
-/** The dog's photo in a circle, or the first letter of its name on the accent background. */
+/** The dog's photo in a circle, or the first letter of its name (a paw while unnamed) on the accent background. */
 @Composable
 fun DogAvatar(name: String, photo: String?, size: Dp, modifier: Modifier = Modifier) {
     val bitmap = rememberDogPhoto(photo, size)
@@ -59,6 +61,8 @@ fun DogAvatar(name: String, photo: String?, size: Dp, modifier: Modifier = Modif
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.size(size),
             )
+        } else if (name.isBlank()) {
+            Icon(painterResource(R.drawable.ic_dog), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         } else {
             Text(
                 text = name.take(1).uppercase(),

@@ -29,21 +29,10 @@ class PhotoStore(context: Context) : PhotoFiles {
 
     /** Copies the picked image, at most [MAX_SIDE_PX] on its longer side. Returns the stored file name. */
     override suspend fun import(uri: String): String = withContext(Dispatchers.IO) {
-        val bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri.toUri())) { decoder, info, _ ->
-            val longer = max(info.size.width, info.size.height)
-            if (longer > MAX_SIDE_PX) {
-                val scale = MAX_SIDE_PX.toFloat() / longer
-                decoder.setTargetSize((info.size.width * scale).toInt(), (info.size.height * scale).toInt())
-            }
-            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-        }
-        save(bitmap)
-    }
-
-    /** Stores an already decoded image (e.g. from a backup). */
-    suspend fun save(bitmap: Bitmap): String = withContext(Dispatchers.IO) {
+        // Software bitmap: hardware ones can't be compressed.
+        val bitmap = decodeScaled(ImageDecoder.createSource(resolver, uri.toUri()), MAX_SIDE_PX, software = true)
         dir.mkdirs()
-        val name = "dog-${System.currentTimeMillis()}.jpg"
+        val name = newName()
         File(dir, name).outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
         name
     }
@@ -51,7 +40,7 @@ class PhotoStore(context: Context) : PhotoFiles {
     /** Stores JPEG bytes as they are (a photo restored from a backup). */
     suspend fun saveBytes(bytes: ByteArray): String = withContext(Dispatchers.IO) {
         dir.mkdirs()
-        val name = "dog-${System.currentTimeMillis()}.jpg"
+        val name = newName()
         File(dir, name).writeBytes(bytes)
         name
     }
@@ -62,29 +51,26 @@ class PhotoStore(context: Context) : PhotoFiles {
     suspend fun load(name: String, maxSidePx: Int): Bitmap? = withContext(Dispatchers.IO) {
         val file = file(name)
         if (!file.exists()) return@withContext null
-        runCatching {
-            ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, info, _ ->
-                val longer = max(info.size.width, info.size.height)
-                if (longer > maxSidePx) {
-                    val scale = maxSidePx.toFloat() / longer
-                    decoder.setTargetSize((info.size.width * scale).toInt(), (info.size.height * scale).toInt())
-                }
-            }
-        }.getOrNull()
+        runCatching { decodeScaled(ImageDecoder.createSource(file), maxSidePx) }.getOrNull()
     }
 
     /** A picked image shown before the profile is saved. */
     suspend fun loadUri(uri: Uri, maxSidePx: Int): Bitmap? = withContext(Dispatchers.IO) {
-        runCatching {
-            ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri)) { decoder, info, _ ->
-                val longer = max(info.size.width, info.size.height)
-                if (longer > maxSidePx) {
-                    val scale = maxSidePx.toFloat() / longer
-                    decoder.setTargetSize((info.size.width * scale).toInt(), (info.size.height * scale).toInt())
-                }
-            }
-        }.getOrNull()
+        runCatching { decodeScaled(ImageDecoder.createSource(resolver, uri), maxSidePx) }.getOrNull()
     }
+
+    private fun newName() = "dog-${System.currentTimeMillis()}.jpg"
+
+    /** Decodes with the longer side at most [maxSidePx], downscaling while decoding rather than after. */
+    private fun decodeScaled(source: ImageDecoder.Source, maxSidePx: Int, software: Boolean = false): Bitmap =
+        ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+            val longer = max(info.size.width, info.size.height)
+            if (longer > maxSidePx) {
+                val scale = maxSidePx.toFloat() / longer
+                decoder.setTargetSize((info.size.width * scale).toInt(), (info.size.height * scale).toInt())
+            }
+            if (software) decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+        }
 
     override suspend fun delete(name: String) {
         withContext(Dispatchers.IO) { file(name).delete() }

@@ -38,16 +38,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import com.example.dogtracker.R
 import com.example.dogtracker.data.db.Dog
 import com.example.dogtracker.ui.components.birthDateText
+import com.example.dogtracker.ui.components.parseKgToGrams
 import com.example.dogtracker.ui.theme.Dimens
 import com.example.dogtracker.ui.theme.DogShapes
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
-import kotlin.math.roundToInt
 
 enum class ProfileField { NAME, BREED, BIRTH, WEIGHT }
-
-private const val MAX_WEIGHT_KG = 200.0
 
 /** Editable profile fields; [voiceFilled] marks the ones a phrase filled (blue border until edited). */
 class ProfileFormState(
@@ -65,7 +63,7 @@ class ProfileFormState(
     val voiceFilled = mutableStateSetOf<ProfileField>()
 
     val weightGrams: Int?
-        get() = weight.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 && it <= MAX_WEIGHT_KG }?.let { (it * 1000).roundToInt() }
+        get() = parseKgToGrams(weight)
 
     fun toInput(photo: PhotoChange = PhotoChange.Keep) = ProfileInput(name, breed, birthDate, birthDayKnown, photo)
 

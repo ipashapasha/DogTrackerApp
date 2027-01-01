@@ -143,7 +143,12 @@ class OnboardingViewModel(
         viewModelScope.launch { settingsRepository.setOnboardingDone() }
     }
 
+    /** Set while saving, so a double tap on "Готово" doesn't save twice. */
+    private var finishing = false
+
     fun finish() {
+        if (finishing) return
+        finishing = true
         viewModelScope.launch {
             val dog = dogRepository.observeDog().first()
             dogRepository.updateDog(

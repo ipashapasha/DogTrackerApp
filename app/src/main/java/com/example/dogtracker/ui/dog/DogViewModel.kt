@@ -25,9 +25,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.io.IOException
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.coroutines.cancellation.CancellationException
 
 data class WeightPoint(val date: LocalDate, val grams: Int)
 
@@ -57,8 +57,8 @@ data class ProfileInput(
     val photo: PhotoChange = PhotoChange.Keep,
 )
 
-/** The outcome of a backup action, shown once. */
-enum class BackupResult { EXPORTED, RESTORED, NOT_A_BACKUP, NEWER_VERSION, FAILED }
+/** A one-time message on the Dog tab: backup outcomes, or a photo that couldn't be opened. */
+enum class DogNotice { EXPORTED, RESTORED, NOT_A_BACKUP, NEWER_VERSION, FAILED, PHOTO_FAILED }
 
 class DogViewModel(
     private val dogRepository: DogRepository,
@@ -71,8 +71,8 @@ class DogViewModel(
     private val zone: () -> ZoneId,
 ) : ViewModel() {
 
-    private val _backupResult = MutableStateFlow<BackupResult?>(null)
-    val backupResult: StateFlow<BackupResult?> = _backupResult
+    private val _notice = MutableStateFlow<DogNotice?>(null)
+    val notice: StateFlow<DogNotice?> = _notice
 
     /** Null until the first data arrives from the database. */
     val uiState: StateFlow<DogUiState?> = combine(
@@ -90,7 +90,7 @@ class DogViewModel(
                 .map { WeightPoint(it.at.atZone(zone()).toLocalDate(), it.weightGrams!!) }
                 .filter { !it.date.isBefore(yearAgo) },
             latestWeightGrams = latest?.weightGrams,
-            weightChange = latest?.let { HistoryList.weightChange(it, weights) },
+            weightChange = HistoryList.latestWeightChange(weights),
             procedures = types,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -101,7 +101,15 @@ class DogViewModel(
             val photo = when (val change = input.photo) {
                 PhotoChange.Keep -> dog.photoUri
                 PhotoChange.Remove -> null
-                is PhotoChange.Replace -> photoStore.import(change.uri)
+                // A corrupt or unsupported image, or a revoked cloud URI: keep the old photo, still save the rest.
+                is PhotoChange.Replace -> try {
+                    photoStore.import(change.uri)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    _notice.value = DogNotice.PHOTO_FAILED
+                    dog.photoUri
+                }
             }
             dogRepository.updateDog(
                 dog.copy(
@@ -135,24 +143,28 @@ class DogViewModel(
         viewModelScope.launch { scheduleRepository.addCustomProcedure(name, intervalDays) }
     }
 
-    fun exportBackup(uri: String) = runBackup(BackupResult.EXPORTED) { backups.export(uri) }
+    fun exportBackup(uri: String) = runBackup(DogNotice.EXPORTED) { backups.export(uri) }
 
     /** Replaces everything with the file's contents; the screen asks for confirmation first. */
-    fun importBackup(uri: String) = runBackup(BackupResult.RESTORED) { backups.import(uri) }
+    fun importBackup(uri: String) = runBackup(DogNotice.RESTORED) { backups.import(uri) }
 
-    fun backupResultShown() {
-        _backupResult.value = null
+    fun noticeShown() {
+        _notice.value = null
     }
 
-    private fun runBackup(success: BackupResult, action: suspend () -> Unit) {
+    private fun runBackup(success: DogNotice, action: suspend () -> Unit) {
         viewModelScope.launch {
-            _backupResult.value = try {
+            _notice.value = try {
                 action()
                 success
             } catch (e: BackupFormatException) {
-                if (e.newerVersion) BackupResult.NEWER_VERSION else BackupResult.NOT_A_BACKUP
-            } catch (e: IOException) {
-                BackupResult.FAILED
+                if (e.newerVersion) DogNotice.NEWER_VERSION else DogNotice.NOT_A_BACKUP
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // IOException, but also providers that reject the mode (IllegalArgumentException)
+                // or a lost document grant (SecurityException).
+                DogNotice.FAILED
             }
         }
     }

@@ -120,6 +120,8 @@ class OnboardingViewModelTest {
         say(CaptureMode.LAST_DONE, "клещи неделю назад")
         advanceUntilIdle()
 
+        // A double tap saves once.
+        viewModel.finish()
         viewModel.finish()
         advanceUntilIdle()
 

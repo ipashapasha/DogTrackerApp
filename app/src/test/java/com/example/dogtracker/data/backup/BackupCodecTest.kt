@@ -52,7 +52,7 @@ class BackupCodecTest {
     @Test
     fun `the file is readable JSON with a format marker and version`() {
         val text = BackupCodec.encode(file())
-        assertTrue(text.contains("\"format\": \"dogtracker-backup\""))
+        assertTrue(text.contains("\"format\": \"telltail-backup\""))
         assertTrue(text.contains("\"version\": 1"))
         assertTrue(text.contains("\"dueDate\": \"2027-03-14\""))
         assertFalse(text.contains("lastReminderAt"))
@@ -75,8 +75,13 @@ class BackupCodecTest {
 
         assertFalse(rejected("not json at all")!!.newerVersion)
         assertFalse(rejected("""{"hello": "world"}""")!!.newerVersion)
-        assertFalse(rejected(BackupCodec.encode(file()).replace("dogtracker-backup", "something-else"))!!.newerVersion)
+        assertFalse(rejected(BackupCodec.encode(file()).replace("telltail-backup", "something-else"))!!.newerVersion)
+        // Copies saved before the rename still open.
+        if (rejected(BackupCodec.encode(file()).replace("telltail-backup", "dogtracker-backup")) != null) fail("a legacy file was rejected")
         assertTrue(rejected(BackupCodec.encode(file().copy(version = 2)))!!.newerVersion)
+        // Same keys but no marker: not ours.
+        val unmarked = BackupCodec.encode(file()).lines().filterNot { "\"format\"" in it || "\"version\"" in it }.joinToString("\n")
+        assertFalse(rejected(unmarked)!!.newerVersion)
         if (rejected(BackupCodec.encode(file())) != null) fail("a valid file was rejected")
     }
 }

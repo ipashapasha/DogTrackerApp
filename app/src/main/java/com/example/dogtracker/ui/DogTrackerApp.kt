@@ -51,8 +51,8 @@ import com.example.dogtracker.ui.components.NavBarItem
 import com.example.dogtracker.ui.components.UndoSnackbar
 import com.example.dogtracker.ui.components.VoiceBar
 import com.example.dogtracker.ui.components.VoiceBarHeight
+import com.example.dogtracker.ui.components.toLang
 import com.example.dogtracker.ui.dog.DogScreen
-import com.example.dogtracker.parser.Lang
 import com.example.dogtracker.ui.history.HistoryScreen
 import com.example.dogtracker.ui.onboarding.OnboardingScreen
 import com.example.dogtracker.ui.onboarding.OnboardingStep
@@ -106,7 +106,7 @@ fun DogTrackerApp(
     val currentLocale by rememberUpdatedState(locale)
     LaunchedEffect(voiceViewModel, onboardingViewModel) {
         voiceViewModel.captures.collect { phrase ->
-            onboardingViewModel.onPhrase(phrase, if (currentLocale.language == "ru") Lang.RU else Lang.EN)
+            onboardingViewModel.onPhrase(phrase, currentLocale.toLang())
         }
     }
 

@@ -43,8 +43,9 @@ class DogViewModelTest {
     private val today = LocalDate.of(2027, 1, 1)
     private val daos = FakeDaos()
     private val deletedPhotos = mutableListOf<String>()
+    private var photoFails = false
     private val photos = object : PhotoFiles {
-        override suspend fun import(uri: String) = "new.jpg"
+        override suspend fun import(uri: String) = if (photoFails) throw SecurityException("grant revoked") else "new.jpg"
         override suspend fun delete(name: String) {
             deletedPhotos += name
         }
@@ -156,21 +157,41 @@ class DogViewModelTest {
     }
 
     @Test
+    fun `a photo that can't be opened keeps the old one and still saves the profile`() = runTest {
+        photoFails = true
+        collectState()
+        advanceUntilIdle()
+
+        viewModel.saveProfile(ProfileInput("Бим", "", null, true, PhotoChange.Replace("content://broken")))
+        advanceUntilIdle()
+
+        val dog = daos.dogs.value.single()
+        assertEquals("Бим", dog.name)
+        assertEquals("old.jpg", dog.photoUri)
+        assertEquals(DogNotice.PHOTO_FAILED, viewModel.notice.value)
+    }
+
+    @Test
     fun `backup results are reported once`() = runTest {
         viewModel.exportBackup("content://out")
         advanceUntilIdle()
-        assertEquals(BackupResult.EXPORTED, viewModel.backupResult.value)
-        viewModel.backupResultShown()
-        assertEquals(null, viewModel.backupResult.value)
+        assertEquals(DogNotice.EXPORTED, viewModel.notice.value)
+        viewModel.noticeShown()
+        assertEquals(null, viewModel.notice.value)
 
         backupError = BackupFormatException(newerVersion = true)
         viewModel.importBackup("content://in")
         advanceUntilIdle()
-        assertEquals(BackupResult.NEWER_VERSION, viewModel.backupResult.value)
+        assertEquals(DogNotice.NEWER_VERSION, viewModel.notice.value)
 
         backupError = IOException("gone")
         viewModel.importBackup("content://in")
         advanceUntilIdle()
-        assertEquals(BackupResult.FAILED, viewModel.backupResult.value)
+        assertEquals(DogNotice.FAILED, viewModel.notice.value)
+
+        backupError = IllegalArgumentException("mode wt not supported")
+        viewModel.exportBackup("content://out")
+        advanceUntilIdle()
+        assertEquals(DogNotice.FAILED, viewModel.notice.value)
     }
 }

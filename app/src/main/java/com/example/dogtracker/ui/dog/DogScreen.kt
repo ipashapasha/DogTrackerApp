@@ -90,7 +90,7 @@ fun DogScreen(
     viewModel: DogViewModel = viewModel(factory = DogViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val backupResult by viewModel.backupResult.collectAsStateWithLifecycle()
+    val notice by viewModel.notice.collectAsStateWithLifecycle()
     var confirmingRestore by rememberSaveable { mutableStateOf(false) }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(BACKUP_MIME)) { uri ->
         uri?.let { viewModel.exportBackup(it.toString()) }
@@ -98,7 +98,7 @@ fun DogScreen(
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { viewModel.importBackup(it.toString()) }
     }
-    BackupResultEffect(backupResult, snackbarHostState, onShown = viewModel::backupResultShown)
+    DogNoticeEffect(notice, snackbarHostState, onShown = viewModel::noticeShown)
     if (confirmingRestore) {
         AlertDialog(
             onDismissRequest = { confirmingRestore = false },
@@ -193,7 +193,7 @@ fun DogContent(
         Row(verticalAlignment = Alignment.CenterVertically) {
             SectionHeader(stringResource(R.string.dog_procedures), modifier = Modifier.weight(1f))
             TextButton(onClick = onAddProcedure) {
-                Text("+ " + stringResource(R.string.dog_procedure_add), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.dog_procedure_add), style = MaterialTheme.typography.titleMedium)
             }
         }
         Spacer(Modifier.height(Dimens.space4))
@@ -225,7 +225,7 @@ fun DogContent(
 @Composable
 private fun ProfileHeader(dog: Dog, onEdit: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        DogAvatar(name = dog.name.ifBlank { "?" }, photo = dog.photoUri, size = 56.dp)
+        DogAvatar(name = dog.name, photo = dog.photoUri, size = 56.dp)
         Spacer(Modifier.width(Dimens.space16))
         Column(Modifier.weight(1f)) {
             Text(
@@ -353,7 +353,7 @@ private fun ProcedureList(procedures: List<ProcedureType>, onEdit: (ProcedureTyp
                     )
                     // Both sides share the width, so long words don't break mid-word at large font sizes.
                     Text(
-                        text = intervalText(type.intervalDays) + " ›",
+                        text = stringResource(R.string.with_chevron, intervalText(type.intervalDays)),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.End,
@@ -423,11 +423,17 @@ private fun BackupButton(onClick: () -> Unit) {
 
 /** Success goes to the snackbar; a failure needs reading, so it's a dialog. */
 @Composable
-private fun BackupResultEffect(result: BackupResult?, snackbarHostState: SnackbarHostState, onShown: () -> Unit) {
+private fun DogNoticeEffect(result: DogNotice?, snackbarHostState: SnackbarHostState, onShown: () -> Unit) {
     when (result) {
         null -> Unit
-        BackupResult.EXPORTED, BackupResult.RESTORED -> {
-            val text = stringResource(if (result == BackupResult.EXPORTED) R.string.backup_saved else R.string.backup_restored)
+        DogNotice.EXPORTED, DogNotice.RESTORED, DogNotice.PHOTO_FAILED -> {
+            val text = stringResource(
+                when (result) {
+                    DogNotice.EXPORTED -> R.string.backup_saved
+                    DogNotice.RESTORED -> R.string.backup_restored
+                    else -> R.string.profile_photo_failed
+                }
+            )
             LaunchedEffect(result) {
                 onShown()
                 snackbarHostState.showSnackbar(text)
@@ -440,8 +446,8 @@ private fun BackupResultEffect(result: BackupResult?, snackbarHostState: Snackba
                 Text(
                     stringResource(
                         when (result) {
-                            BackupResult.NEWER_VERSION -> R.string.backup_error_newer
-                            BackupResult.NOT_A_BACKUP -> R.string.backup_error_not_backup
+                            DogNotice.NEWER_VERSION -> R.string.backup_error_newer
+                            DogNotice.NOT_A_BACKUP -> R.string.backup_error_not_backup
                             else -> R.string.backup_error_io
                         }
                     )

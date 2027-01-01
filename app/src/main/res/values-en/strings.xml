@@ -179,7 +179,7 @@
     <string name="dog_weight_record">Record weight by voice</string>
     <string name="dog_weight_chart">Weight chart for the year: from %1$s to %2$s, latest %3$s</string>
     <string name="dog_procedures">Procedures and intervals</string>
-    <string name="dog_procedure_add">Add</string>
+    <string name="dog_procedure_add">+ Add</string>
     <string name="interval_day">every day</string>
     <string name="interval_week">once a week</string>
     <string name="interval_year">once a year</string>
@@ -234,8 +234,10 @@
     <string name="backup_saved">Copy saved</string>
     <string name="backup_restored">Data restored from the copy</string>
     <string name="backup_error_title">Something went wrong</string>
-    <string name="backup_error_not_backup">This isn\'t a Dog Tracker copy, or it\'s damaged. Your current data hasn\'t changed.</string>
+    <string name="backup_error_not_backup">This isn\'t a TellTail copy, or it\'s damaged. Your current data hasn\'t changed.</string>
     <string name="backup_error_newer">This copy was made by a newer version of the app. Update the app and try again.</string>
     <string name="backup_error_io">Couldn\'t read or write the file.</string>
     <string name="backup_ok">OK</string>
+    <string name="profile_photo_failed">Couldn\'t open the photo. Everything else was saved.</string>
+    <string name="quoted">“%1$s”</string>
 </resources>

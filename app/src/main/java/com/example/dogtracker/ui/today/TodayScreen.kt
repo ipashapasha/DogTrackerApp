@@ -31,12 +31,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -65,7 +63,7 @@ import com.example.dogtracker.ui.components.ShortDateFormatter
 import com.example.dogtracker.ui.components.procedureIcon
 import com.example.dogtracker.ui.components.procedureName
 import com.example.dogtracker.ui.components.rememberShortDateFormatter
-import com.example.dogtracker.ui.components.showUndo
+import com.example.dogtracker.ui.components.UndoSnackbarEffect
 import com.example.dogtracker.ui.theme.DogTrackerTheme
 import com.example.dogtracker.ui.theme.Dimens
 import java.time.LocalDate
@@ -107,7 +105,7 @@ fun TodayScreen(
             showNotificationsOff = !notificationsOn && current.notificationPermissionAsked,
             onOpenNotificationSettings = { context.startActivity(notificationSettingsIntent(context)) },
         )
-        UndoSnackbarEffect(
+        DoneSnackbarEffect(
             message = current.undo,
             today = current.today,
             snackbarHostState = snackbarHostState,
@@ -118,7 +116,7 @@ fun TodayScreen(
 }
 
 @Composable
-private fun UndoSnackbarEffect(
+private fun DoneSnackbarEffect(
     message: DoneMessage?,
     today: LocalDate,
     snackbarHostState: SnackbarHostState,
@@ -131,20 +129,13 @@ private fun UndoSnackbarEffect(
     // Built-in names are title-cased; mid-sentence they read better in lower case ("Записал: когти").
     val name = if (message.procedureType.builtIn != null) rawName.replaceFirstChar { it.lowercase(locale) } else rawName
     val nextDate = rememberShortDateFormatter().dayMonth(message.nextDueDate, today)
-    val text = stringResource(R.string.undo_recorded_today, name, nextDate)
-    val action = stringResource(R.string.undo_action)
-    val accessibilityManager = LocalAccessibilityManager.current
-    val currentOnUndo by rememberUpdatedState(onUndo)
-    val currentOnDismissed by rememberUpdatedState(onDismissed)
-
-    // A new message cancels this effect, which dismisses the previous snackbar.
-    LaunchedEffect(message) {
-        if (snackbarHostState.showUndo(text, action, accessibilityManager)) {
-            currentOnUndo(message)
-        } else {
-            currentOnDismissed(message)
-        }
-    }
+    UndoSnackbarEffect(
+        message = message,
+        text = stringResource(R.string.undo_recorded_today, name, nextDate),
+        snackbarHostState = snackbarHostState,
+        onUndo = onUndo,
+        onDismissed = onDismissed,
+    )
 }
 
 @Composable

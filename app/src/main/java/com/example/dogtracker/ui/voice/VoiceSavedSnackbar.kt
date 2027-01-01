@@ -2,17 +2,13 @@ package com.example.dogtracker.ui.voice
 
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.example.dogtracker.R
 import com.example.dogtracker.parser.DraftKind
 import com.example.dogtracker.ui.components.rememberShortDateFormatter
-import com.example.dogtracker.ui.components.showUndo
+import com.example.dogtracker.ui.components.UndoSnackbarEffect
 
 /** "Записал: купание, вчера. Следующий раз — 21 янв" / "Отменить" after a voice or typed record. */
 @Composable
@@ -23,19 +19,7 @@ fun VoiceSavedSnackbarEffect(
     onDismissed: (SavedMessage) -> Unit,
 ) {
     if (message == null) return
-    val text = savedText(message)
-    val action = stringResource(R.string.undo_action)
-    val accessibilityManager = LocalAccessibilityManager.current
-    val currentOnUndo by rememberUpdatedState(onUndo)
-    val currentOnDismissed by rememberUpdatedState(onDismissed)
-
-    LaunchedEffect(message) {
-        if (snackbarHostState.showUndo(text, action, accessibilityManager)) {
-            currentOnUndo(message)
-        } else {
-            currentOnDismissed(message)
-        }
-    }
+    UndoSnackbarEffect(message, savedText(message), snackbarHostState, onUndo, onDismissed)
 }
 
 @Composable

@@ -7,6 +7,7 @@ import com.example.dogtracker.data.db.EventKind
 import com.example.dogtracker.data.db.EventSource
 import com.example.dogtracker.data.db.Plan
 import com.example.dogtracker.data.db.ProcedureType
+import kotlinx.serialization.Required
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.time.Instant
@@ -19,8 +20,9 @@ import java.time.LocalDate
  */
 @Serializable
 data class BackupFile(
-    val format: String = FORMAT,
-    val version: Int = CURRENT_VERSION,
+    // Required in the file: without them some other app's JSON with similar keys would pass as a backup.
+    @Required val format: String = FORMAT,
+    @Required val version: Int = CURRENT_VERSION,
     val exportedAt: Long,
     val dogs: List<DogDto>,
     val procedureTypes: List<ProcedureTypeDto>,
@@ -30,7 +32,10 @@ data class BackupFile(
     val photoJpeg: String? = null,
 ) {
     companion object {
-        const val FORMAT = "dogtracker-backup"
+        const val FORMAT = "telltail-backup"
+
+        /** Files saved before the app was renamed to TellTail. */
+        val LEGACY_FORMATS = setOf("dogtracker-backup")
         const val CURRENT_VERSION = 1
     }
 }
@@ -79,7 +84,7 @@ data class PlanDto(
     val doneEventId: Long? = null,
 )
 
-/** The file isn't a Dog Tracker backup, or it's from a newer app version. */
+/** The file isn't a TellTail backup, or it's from a newer app version. */
 class BackupFormatException(val newerVersion: Boolean, cause: Throwable? = null) : Exception(cause)
 
 object BackupCodec {
@@ -97,7 +102,9 @@ object BackupCodec {
         } catch (e: IllegalArgumentException) {
             throw BackupFormatException(newerVersion = false, cause = e)
         }
-        if (file.format != BackupFile.FORMAT) throw BackupFormatException(newerVersion = false)
+        if (file.format != BackupFile.FORMAT && file.format !in BackupFile.LEGACY_FORMATS) {
+            throw BackupFormatException(newerVersion = false)
+        }
         if (file.version > BackupFile.CURRENT_VERSION) throw BackupFormatException(newerVersion = true)
         return file
     }

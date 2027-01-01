@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -25,6 +26,7 @@ class HistoryViewModel(
     private val eventRepository: EventRepository,
     recordRepository: RecordRepository,
     currentDate: Flow<LocalDate>,
+    private val now: () -> Instant,
     private val zone: () -> ZoneId,
 ) : ViewModel() {
 
@@ -32,25 +34,31 @@ class HistoryViewModel(
     private val editingId = MutableStateFlow<Long?>(null)
     private val deleted = MutableStateFlow<DeletedMessage?>(null)
 
-    private val prompts = combine(filter, editingId, deleted, ::Triple)
+    private data class Built(val filter: HistoryFilter, val days: List<HistoryDay>, val noRecords: Boolean)
+
+    // Rebuilt only when the records, the procedure names or the filter change, not when a sheet or snackbar does.
+    private val built = combine(
+        eventRepository.observeEvents(),
+        recordRepository.observeProcedureTypes(),
+        filter,
+    ) { events, types, filter ->
+        Built(filter, HistoryList.build(events, types, filter, zone()), events.isEmpty())
+    }
 
     /** Null until the first data arrives from the database. */
     val uiState: StateFlow<HistoryUiState?> = combine(
         currentDate,
-        eventRepository.observeEvents(),
-        recordRepository.observeProcedureTypes(),
-        prompts,
-    ) { today, events, types, (filter, editingId, deleted) ->
-        val days = HistoryList.build(events, types, filter, zone())
+        built,
+        editingId,
+        deleted,
+    ) { today, built, editingId, deleted ->
         HistoryUiState(
             today = today,
-            filter = filter,
-            days = days,
-            noRecords = events.isEmpty(),
-            editing = editingId?.let { id ->
-                HistoryList.build(events.filter { it.id == id }, types, HistoryFilter.ALL, zone())
-                    .firstOrNull()?.items?.firstOrNull()
-            },
+            filter = built.filter,
+            days = built.days,
+            noRecords = built.noRecords,
+            // The edit sheet opens from a row on screen, so the shown list has it.
+            editing = editingId?.let { id -> built.days.firstNotNullOfOrNull { day -> day.items.firstOrNull { it.event.id == id } } },
             deleted = deleted,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -87,8 +95,9 @@ class HistoryViewModel(
     fun saveEdit(item: HistoryItem, at: LocalDateTime, drug: String?, weightGrams: Int?, note: String?) {
         val event = item.event
         val weightChanged = weightGrams != null && weightGrams != event.weightGrams
+        // The date picker stops at today, but today with a later hour would still be in the future.
         val updated = event.copy(
-            at = at.atZone(zone()).toInstant(),
+            at = minOf(at.atZone(zone()).toInstant(), now()),
             drug = drug?.trim()?.takeIf { it.isNotEmpty() },
             weightGrams = weightGrams ?: event.weightGrams,
             // "41 lb" no longer describes a corrected value.
@@ -107,6 +116,7 @@ class HistoryViewModel(
                     container.eventRepository,
                     container.recordRepository,
                     container.currentDate,
+                    container.now,
                     container.zone,
                 )
             }

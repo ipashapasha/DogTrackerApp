@@ -27,17 +27,14 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -61,7 +58,7 @@ import com.example.dogtracker.ui.components.ShortDateFormatter
 import com.example.dogtracker.ui.components.SwipeActionsRow
 import com.example.dogtracker.ui.components.procedureName
 import com.example.dogtracker.ui.components.rememberShortDateFormatter
-import com.example.dogtracker.ui.components.showUndo
+import com.example.dogtracker.ui.components.UndoSnackbarEffect
 import com.example.dogtracker.ui.theme.DogShapes
 import com.example.dogtracker.ui.theme.DogTrackerTheme
 import com.example.dogtracker.ui.theme.Dimens
@@ -126,13 +123,7 @@ private fun DeletedSnackbarEffect(
         EventKind.WEIGHT -> stringResource(R.string.history_deleted_weight, kgText(event.weightGrams ?: 0))
         EventKind.NOTE -> stringResource(R.string.history_deleted_note)
     }
-    val action = stringResource(R.string.undo_action)
-    val accessibilityManager = LocalAccessibilityManager.current
-    val currentOnUndo by rememberUpdatedState(onUndo)
-    val currentOnDismissed by rememberUpdatedState(onDismissed)
-    LaunchedEffect(message) {
-        if (snackbarHostState.showUndo(text, action, accessibilityManager)) currentOnUndo(message) else currentOnDismissed(message)
-    }
+    UndoSnackbarEffect(message, text, snackbarHostState, onUndo, onDismissed)
 }
 
 @Composable
@@ -306,7 +297,7 @@ private fun HistoryRow(
                     Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                     item.event.note?.takeIf { item.event.kind == EventKind.NOTE }?.let { note ->
                         Text(
-                            text = "«$note»",
+                            text = stringResource(R.string.quoted, note),
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurface,
                         )

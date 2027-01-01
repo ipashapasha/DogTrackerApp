@@ -35,6 +35,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.dogtracker.R
 import com.example.dogtracker.data.db.EventKind
+import com.example.dogtracker.ui.components.parseKgToGrams
 import com.example.dogtracker.ui.components.rememberShortDateFormatter
 import com.example.dogtracker.ui.theme.DogShapes
 import com.example.dogtracker.ui.theme.Dimens
@@ -44,9 +45,6 @@ import com.example.dogtracker.ui.voice.timeFormatter
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
-import kotlin.math.roundToInt
-
-private const val MAX_WEIGHT_KG = 200.0
 
 /** Edits the date and time and, depending on the kind, the drug, the weight or the note text. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -68,7 +66,7 @@ fun HistoryEditSheet(
     var note by remember(event.id) { mutableStateOf(event.note.orEmpty()) }
     var pickingDate by remember { mutableStateOf(false) }
 
-    val grams = weight.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 && it <= MAX_WEIGHT_KG }?.let { (it * 1000).roundToInt() }
+    val grams = parseKgToGrams(weight)
     val valid = when (event.kind) {
         EventKind.WEIGHT -> grams != null
         EventKind.NOTE -> note.isNotBlank()
@@ -106,7 +104,8 @@ fun HistoryEditSheet(
             )
             Spacer(Modifier.height(Dimens.space16))
 
-            val whenText = listOf(dayText(at.toLocalDate(), today, dates), timeFormatter(locale).format(at)).joinToString(", ")
+            val whenText = listOf(dayText(at.toLocalDate(), today, dates), timeFormatter(locale).format(at))
+                .joinToString(stringResource(R.string.date_time_separator))
             Surface(shape = DogShapes.field, color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxWidth()) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -121,7 +120,11 @@ fun HistoryEditSheet(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f),
                     )
-                    Text("$whenText ›", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                    Text(
+                        stringResource(R.string.with_chevron, whenText),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
                 }
             }
             Spacer(Modifier.height(Dimens.space12))

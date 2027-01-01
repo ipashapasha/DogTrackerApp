@@ -1,0 +1,56 @@
+# TellTail
+
+An offline Android app for looking after one dog. You say what you did ("gave a flea pill yesterday evening", "weight eighteen point six") and the app records it, works out when each procedure is due next and reminds you. It also has a keyboard and one-tap marks for when speaking isn't convenient.
+
+The app needs no account and makes no network requests. Speech is recognized on the phone, and audio is never stored or sent anywhere.
+
+## Features
+
+- **Voice input.** Say a phrase in Russian or English; a built-in parser turns it into records, with dates ("три дня назад", "last Monday", "14 марта"), weights ("18 и 6", "восемнадцать шестьсот", "41 pounds") and drug names.
+  - Confident phrases are saved right away, with a 5-second undo.
+  - Several records, a future date, a new drug or a big weight change open a review sheet. There you can correct things by voice ("нет, позавчера") or by tap.
+  - Unclear phrases get a follow-up question; anything unrecognized can be kept as a note.
+- **What's coming up.** Flea and tick treatment, deworming, vaccinations, nail trims and baths, each with its own interval, plus procedures you add yourself. Overdue, this week and later are grouped on the main screen, and a procedure is marked done with one tap.
+- **Reminders.** A daily notification (around 10:00) for procedures that are due or overdue, with a "Mark done" action.
+- **History.** All records grouped by day, with filters. Swipe a record to edit or delete it; deleting can be undone.
+- **Dog profile.** Photo, breed, birth date, a yearly weight chart and the procedure intervals. A short voice onboarding fills in the profile from a single phrase.
+- **Backup.** Save all data to a JSON file through the system file picker (the phone, Google Drive or any other provider) and restore it later.
+- **Accessibility.** Dark theme, TalkBack labels and actions, and layouts that hold up at large font sizes.
+
+## Tech stack
+
+- Kotlin, Jetpack Compose, Material 3 (custom color scheme, dynamic color off)
+- Navigation Compose, ViewModel + `StateFlow`
+- Room for storage (schemas exported to `app/schemas/`), DataStore for settings
+- WorkManager for reminders
+- Android `SpeechRecognizer` (on-device recognition on Android 12+)
+- kotlinx.serialization for the backup file
+- No dependency injection framework: a hand-written `AppContainer`
+
+Android 11 (API 30) or newer is required; the app targets API 37.
+
+## Project structure
+
+- `app/` is the Android app:
+  - `data/` has the Room database, repositories, settings, photo storage and backup;
+  - `ui/` has the Compose screens (Today, History, Dog, onboarding) and the voice sheets;
+  - `voice/` wraps the speech recognizer;
+  - `reminders/` holds the WorkManager worker, notifications and receivers.
+- `parser/` is a pure Kotlin module (no Android dependencies) that turns a phrase into draft records. Its tests run on the plain JVM.
+
+## Building and testing
+
+```bash
+./gradlew assembleDebug              # build the debug APK
+./gradlew installDebug               # install on a connected device or emulator
+./gradlew test                       # unit tests for all modules
+./gradlew :parser:test               # parser tests only
+./gradlew connectedDebugAndroidTest  # instrumented tests (needs a device; uninstalls the app afterwards)
+./gradlew lint                       # Android lint
+```
+
+Speech recognition often isn't available on emulators. There, use the keyboard button: typed text goes through the same parser. On a phone, download the offline speech pack for your language in the system speech recognition settings so that recognition works without a network.
+
+## Third-party assets
+
+The app uses the [Manrope](https://github.com/sharanda/manrope) and [Inter](https://github.com/rsms/inter) fonts under the SIL Open Font License; the license texts are in `app/src/main/assets/licenses/`.

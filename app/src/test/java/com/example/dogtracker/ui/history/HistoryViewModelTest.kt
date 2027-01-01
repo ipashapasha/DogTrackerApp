@@ -60,6 +60,7 @@ class HistoryViewModelTest {
             EventRepository(dogs, daos.eventDao) { now },
             RecordRepository(dogs, daos.procedureTypeDao, daos.eventDao, { now }, { ZoneOffset.UTC }),
             flowOf(LocalDate.of(2027, 1, 1)),
+            { now },
         ) { ZoneOffset.UTC }
     }
 
@@ -108,6 +109,17 @@ class HistoryViewModelTest {
         assertEquals("Рабиджен", edited.drug)
         assertEquals(now, edited.editedAt)
         assertNull(state().editing)
+    }
+
+    @Test
+    fun `an edit can't move a record past now`() = runTest {
+        collectState()
+        advanceUntilIdle()
+
+        viewModel.saveEdit(item(10), LocalDateTime.of(2027, 1, 1, 23, 0), null, null, null)
+        advanceUntilIdle()
+
+        assertEquals(now, daos.events.value.first { it.id == 10L }.at)
     }
 
     @Test

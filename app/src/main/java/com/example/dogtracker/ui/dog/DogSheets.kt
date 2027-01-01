@@ -94,8 +94,8 @@ fun ProfileEditSheet(dog: Dog, onSave: (ProfileInput) -> Unit, onDismiss: () -> 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 when (val change = photo) {
                     is PhotoChange.Replace -> PickedPhoto(change.uri.toUri())
-                    PhotoChange.Remove -> DogAvatar(form.name.ifBlank { "?" }, null, AvatarSize)
-                    PhotoChange.Keep -> DogAvatar(form.name.ifBlank { "?" }, dog.photoUri, AvatarSize)
+                    PhotoChange.Remove -> DogAvatar(form.name, null, AvatarSize)
+                    PhotoChange.Keep -> DogAvatar(form.name, dog.photoUri, AvatarSize)
                 }
                 Spacer(Modifier.width(Dimens.space16))
                 Column {

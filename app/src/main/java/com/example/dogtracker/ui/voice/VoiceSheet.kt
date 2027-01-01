@@ -79,6 +79,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.dogtracker.R
 import com.example.dogtracker.parser.Lang
 import com.example.dogtracker.ui.theme.Dimens
+import com.example.dogtracker.ui.components.toLang
 import com.example.dogtracker.ui.theme.DogShapes
 import com.example.dogtracker.ui.theme.DogTrackerTheme
 import com.example.dogtracker.voice.VoiceError
@@ -140,7 +141,7 @@ fun VoiceSheetHost(viewModel: VoiceViewModel) {
     val activity = LocalActivity.current
 
     val locale = LocalConfiguration.current.locales[0]
-    LaunchedEffect(locale) { viewModel.setLanguage(if (locale.language == "ru") Lang.RU else Lang.EN) }
+    LaunchedEffect(locale) { viewModel.setLanguage(locale.toLang()) }
 
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         viewModel.onPermissionResult(granted, blocked = !granted && !activity.canAskForMic())

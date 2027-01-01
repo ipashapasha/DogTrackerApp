@@ -80,6 +80,7 @@ import com.example.dogtracker.parser.SpanKind
 import com.example.dogtracker.ui.components.ShortDateFormatter
 import com.example.dogtracker.ui.components.builtInProcedureName
 import com.example.dogtracker.ui.components.procedureIcon
+import com.example.dogtracker.ui.components.parseKgToGrams
 import com.example.dogtracker.ui.components.procedureName
 import com.example.dogtracker.ui.components.rememberShortDateFormatter
 import com.example.dogtracker.ui.theme.Dimens
@@ -98,7 +99,6 @@ import java.time.format.FormatStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
 // region Formatting shared with the "Записал: …" snackbar
 
@@ -141,7 +141,7 @@ private fun whenText(draft: Draft, today: LocalDate, dates: ShortDateFormatter):
         add(dates.dayMonth(date, today))
         if (draft.timeSaid) add(timeFormatter(locale).format(draft.at))
     }
-    return parts.joinToString(", ")
+    return parts.joinToString(stringResource(R.string.date_time_separator))
 }
 
 // endregion
@@ -264,8 +264,10 @@ private fun highlightedPhrase(phrase: String, drafts: List<Draft>): AnnotatedStr
     val spans = drafts.flatMap { it.spans }
         .filter { it.start >= 0 && it.end <= phrase.length && it.start < it.end }
         .distinct()
+    val quoted = stringResource(R.string.quoted, phrase)
+    val offset = quoted.indexOf(phrase)
     return AnnotatedString(
-        text = "«$phrase»",
+        text = quoted,
         spanStyles = spans.map { span ->
             val background = when (span.kind) {
                 SpanKind.TYPE -> colors.primaryContainer
@@ -273,8 +275,8 @@ private fun highlightedPhrase(phrase: String, drafts: List<Draft>): AnnotatedStr
                 SpanKind.VALUE -> extended.positiveContainer
                 SpanKind.DRUG -> colors.surfaceVariant
             }
-            // +1 for the opening quote.
-            AnnotatedString.Range(SpanStyle(background = background), span.start + 1, span.end + 1)
+            // Shifted past the opening quote.
+            AnnotatedString.Range(SpanStyle(background = background), span.start + offset, span.end + offset)
         },
     )
 }
@@ -409,7 +411,7 @@ private fun CardRow(label: String, value: String, onClick: (() -> Unit)?, valueC
         )
         Spacer(Modifier.width(Dimens.space12))
         Text(
-            text = if (onClick != null) "$value ›" else value,
+            text = if (onClick != null) stringResource(R.string.with_chevron, value) else value,
             style = MaterialTheme.typography.titleMedium,
             color = valueColor,
             textAlign = TextAlign.End,
@@ -537,9 +539,7 @@ internal fun ClarifyWeightContent(sheet: VoiceSheet.ClarifyWeight, voiceAvailabl
     }
 
     var exact by rememberSaveable { mutableStateOf("") }
-    val exactGrams = exact.replace(',', '.').toDoubleOrNull()
-        ?.takeIf { it > 0 && it <= MAX_WEIGHT_KG }
-        ?.let { (it * 1000).roundToInt() }
+    val exactGrams = parseKgToGrams(exact)
     TextField(
         value = exact,
         onValueChange = { exact = it },
@@ -587,7 +587,6 @@ internal fun ClarifyWeightContent(sheet: VoiceSheet.ClarifyWeight, voiceAvailabl
     ) { Text(stringResource(R.string.voice_dont_save), color = MaterialTheme.colorScheme.onSurfaceVariant) }
 }
 
-private const val MAX_WEIGHT_KG = 200.0
 
 /** Nothing understood: keep the phrase as a note, say it again, or drop it. */
 @Composable

@@ -45,7 +45,7 @@ object HistoryList {
     /** [events] newest first, as the DAO returns them. */
     fun build(events: List<Event>, types: List<ProcedureType>, filter: HistoryFilter, zone: ZoneId): List<HistoryDay> {
         val typesById = types.associateBy { it.id }
-        val weights = events.filter { it.kind == EventKind.WEIGHT && it.weightGrams != null }.sortedBy { it.at }
+        val changes = if (filter == HistoryFilter.ALL || filter == HistoryFilter.WEIGHT) weightChanges(events) else emptyMap()
         return events
             .filter { filter.matches(it) }
             .map { event ->
@@ -53,7 +53,7 @@ object HistoryList {
                     event = event,
                     localAt = LocalDateTime.ofInstant(event.at, zone),
                     type = event.procedureTypeId?.let(typesById::get),
-                    weightChange = if (event.kind == EventKind.WEIGHT) weightChange(event, weights) else null,
+                    weightChange = changes[event.id],
                 )
             }
             .groupBy { it.localAt.toLocalDate() }
@@ -67,11 +67,26 @@ object HistoryList {
         HistoryFilter.NOTES -> event.kind == EventKind.NOTE
     }
 
-    fun weightChange(event: Event, weightsOldestFirst: List<Event>): WeightChange? {
-        val grams = event.weightGrams ?: return null
-        val earlier = weightsOldestFirst.filter { it.at < event.at || (it.at == event.at && it.id < event.id) }
-        val monthAgo = earlier.lastOrNull { !it.at.isAfter(event.at.minus(MONTH)) }
-        val reference = monthAgo ?: earlier.lastOrNull() ?: return null
-        return WeightChange(grams - reference.weightGrams!!, overMonth = monthAgo != null)
+    /**
+     * Weight change per weight event id, in one pass over the weights oldest first: a second
+     * index trails behind to the last weight at least [MONTH] older.
+     */
+    fun weightChanges(events: List<Event>): Map<Long, WeightChange> {
+        val weights = events
+            .filter { it.kind == EventKind.WEIGHT && it.weightGrams != null }
+            .sortedWith(compareBy<Event> { it.at }.thenBy { it.id })
+        val changes = HashMap<Long, WeightChange>(weights.size)
+        var monthAgo = -1
+        weights.forEachIndexed { i, event ->
+            val cutoff = event.at.minus(MONTH)
+            while (monthAgo + 1 < i && !weights[monthAgo + 1].at.isAfter(cutoff)) monthAgo++
+            val reference = if (monthAgo >= 0) weights[monthAgo] else weights.getOrNull(i - 1) ?: return@forEachIndexed
+            changes[event.id] = WeightChange(event.weightGrams!! - reference.weightGrams!!, overMonth = monthAgo >= 0)
+        }
+        return changes
     }
+
+    /** The change for the latest of [weightsOldestFirst], for the Dog tab. */
+    fun latestWeightChange(weightsOldestFirst: List<Event>): WeightChange? =
+        weightsOldestFirst.lastOrNull()?.let { weightChanges(weightsOldestFirst)[it.id] }
 }

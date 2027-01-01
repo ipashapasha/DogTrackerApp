@@ -36,7 +36,6 @@ internal object Vocabulary {
     /** Russian verb prefixes, so "искупал", "помыли", "подстриг" match "купа", "мыл", "стриг". */
     val verbPrefixes = listOf("", "ис", "вы", "по", "на", "под", "пере", "об", "от", "с")
 
-    /** Words that carry no meaning for the record; also ignored when looking for a drug name. */
     /** Words around profile facts ("родился в марте", "зовут Арчи", "порода лабрадор"); not a name or breed. */
     val profileFillers: Set<String> = setOf(
         "родился", "родилась", "рожден", "рождена", "день", "рождения", "зовут", "кличка", "порода", "породы",
@@ -44,6 +43,7 @@ internal object Vocabulary {
         "born", "named", "name", "breed", "age", "years", "old", "our", "my", "this", "he's", "she's",
     )
 
+    /** Words that carry no meaning for the record; also ignored when looking for a drug name. */
     val fillers: Set<String> = setOf(
         // RU
         "дал", "дала", "дали", "дать", "сделал", "сделала", "сделали", "таблетку", "таблетка", "таблетки",

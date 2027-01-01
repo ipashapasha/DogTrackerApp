@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name" translatable="false">Dog Tracker</string>
+    <string name="app_name" translatable="false">TellTail</string>
 
     <string name="tab_today">Сегодня</string>
     <string name="tab_history">История</string>
@@ -199,7 +199,7 @@
     <string name="dog_weight_record">Записать вес голосом</string>
     <string name="dog_weight_chart">График веса за год: от %1$s до %2$s, последний %3$s</string>
     <string name="dog_procedures">Процедуры и интервалы</string>
-    <string name="dog_procedure_add">Добавить</string>
+    <string name="dog_procedure_add">+ Добавить</string>
     <string name="interval_day">каждый день</string>
     <string name="interval_week">раз в неделю</string>
     <string name="interval_year">раз в год</string>
@@ -260,9 +260,13 @@
     <string name="backup_saved">Копия сохранена</string>
     <string name="backup_restored">Данные восстановлены из копии</string>
     <string name="backup_error_title">Не получилось</string>
-    <string name="backup_error_not_backup">Это не файл копии Dog Tracker, или он повреждён. Текущие данные не изменились.</string>
+    <string name="backup_error_not_backup">Это не файл копии TellTail, или он повреждён. Текущие данные не изменились.</string>
     <string name="backup_error_newer">Копия сделана в более новой версии приложения. Обновите приложение и попробуйте снова.</string>
     <string name="backup_error_io">Не удалось прочитать или записать файл.</string>
     <string name="backup_ok">Понятно</string>
-    <string name="backup_file_name" translatable="false">dogtracker-%1$s.json</string>
+    <string name="backup_file_name" translatable="false">telltail-%1$s.json</string>
+    <string name="profile_photo_failed">Не удалось открыть фото. Остальное сохранено.</string>
+    <string name="quoted">«%1$s»</string>
+    <string name="with_chevron" translatable="false">%1$s ›</string>
+    <string name="date_time_separator" translatable="false">", "</string>
 </resources>

@@ -144,7 +144,7 @@ private fun YouSaidCard(phrase: String?) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(Dimens.space4))
-            Text("«$phrase»", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+            Text(stringResource(R.string.quoted, phrase), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
         }
     }
     Spacer(Modifier.height(Dimens.space16))
@@ -186,7 +186,10 @@ private fun LastDoneStep(state: OnboardingUiState, onDate: (typeId: Long, LocalD
                     Text(procedureName(row.type), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     val done = row.lastDone
                     Text(
-                        text = (done?.let { dayText(it.date, state.today, dates) } ?: stringResource(R.string.onboarding_not_remembered)) + " ›",
+                        text = stringResource(
+                            R.string.with_chevron,
+                            done?.let { dayText(it.date, state.today, dates) } ?: stringResource(R.string.onboarding_not_remembered),
+                        ),
                         style = MaterialTheme.typography.titleMedium,
                         // Filled by voice: the accent color, like the voice-filled fields on step 1.
                         color = when {
