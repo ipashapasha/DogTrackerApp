@@ -2,6 +2,7 @@ package com.example.dogtracker.di
 
 import android.content.Context
 import com.example.dogtracker.data.PhotoStore
+import com.example.dogtracker.data.backup.BackupRepository
 import com.example.dogtracker.data.db.AppDatabase
 import com.example.dogtracker.data.repo.DogRepository
 import com.example.dogtracker.data.repo.EventRepository
@@ -67,6 +68,8 @@ class AppContainer(context: Context) {
     )
 
     val photoStore = PhotoStore(context)
+
+    val backupRepository = BackupRepository(context.contentResolver, database.backupDao(), photoStore, now)
 
     val reminderNotifier = AndroidReminderNotifier(context)
 

@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.dogtracker.R
@@ -71,11 +72,14 @@ fun VoiceBar(
             ) {
                 Icon(painterResource(R.drawable.ic_mic), contentDescription = null)
                 Spacer(Modifier.width(Dimens.space12))
-                Text(
-                    text = stringResource(R.string.voice_bar_hint),
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                )
+                CappedFontScale {
+                    Text(
+                        text = stringResource(R.string.voice_bar_hint),
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }

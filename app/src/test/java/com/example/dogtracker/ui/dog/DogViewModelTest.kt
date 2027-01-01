@@ -1,6 +1,8 @@
 package com.example.dogtracker.ui.dog
 
 import com.example.dogtracker.data.PhotoFiles
+import com.example.dogtracker.data.backup.BackupFormatException
+import com.example.dogtracker.data.backup.Backups
 import com.example.dogtracker.data.db.BuiltInProcedure
 import com.example.dogtracker.data.db.Dog
 import com.example.dogtracker.data.db.Event
@@ -30,6 +32,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -44,6 +47,16 @@ class DogViewModelTest {
         override suspend fun import(uri: String) = "new.jpg"
         override suspend fun delete(name: String) {
             deletedPhotos += name
+        }
+    }
+    private var backupError: Exception? = null
+    private val backups = object : Backups {
+        override suspend fun export(uri: String) {
+            backupError?.let { throw it }
+        }
+
+        override suspend fun import(uri: String) {
+            backupError?.let { throw it }
         }
     }
     private lateinit var viewModel: DogViewModel
@@ -70,6 +83,7 @@ class DogViewModelTest {
             RecordRepository(dogs, daos.procedureTypeDao, daos.eventDao, { now }, { ZoneOffset.UTC }),
             ScheduleRepository(dogs, daos.procedureTypeDao, daos.eventDao, daos.planDao) { ZoneOffset.UTC },
             photos,
+            backups,
             flowOf(today),
         ) { ZoneOffset.UTC }
     }
@@ -139,5 +153,24 @@ class DogViewModelTest {
         viewModel.updateProcedure(ears, 45, name = "Уши")
         advanceUntilIdle()
         assertEquals(listOf("уши"), daos.types.value.last().keywords)
+    }
+
+    @Test
+    fun `backup results are reported once`() = runTest {
+        viewModel.exportBackup("content://out")
+        advanceUntilIdle()
+        assertEquals(BackupResult.EXPORTED, viewModel.backupResult.value)
+        viewModel.backupResultShown()
+        assertEquals(null, viewModel.backupResult.value)
+
+        backupError = BackupFormatException(newerVersion = true)
+        viewModel.importBackup("content://in")
+        advanceUntilIdle()
+        assertEquals(BackupResult.NEWER_VERSION, viewModel.backupResult.value)
+
+        backupError = IOException("gone")
+        viewModel.importBackup("content://in")
+        advanceUntilIdle()
+        assertEquals(BackupResult.FAILED, viewModel.backupResult.value)
     }
 }

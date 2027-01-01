@@ -8,6 +8,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.dogtracker.DogTrackerApplication
 import com.example.dogtracker.data.PhotoFiles
+import com.example.dogtracker.data.backup.BackupFormatException
+import com.example.dogtracker.data.backup.Backups
 import com.example.dogtracker.data.db.Dog
 import com.example.dogtracker.data.db.ProcedureType
 import com.example.dogtracker.data.repo.DogRepository
@@ -17,11 +19,13 @@ import com.example.dogtracker.data.repo.ScheduleRepository
 import com.example.dogtracker.ui.history.HistoryList
 import com.example.dogtracker.ui.history.WeightChange
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.io.IOException
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -53,15 +57,22 @@ data class ProfileInput(
     val photo: PhotoChange = PhotoChange.Keep,
 )
 
+/** The outcome of a backup action, shown once. */
+enum class BackupResult { EXPORTED, RESTORED, NOT_A_BACKUP, NEWER_VERSION, FAILED }
+
 class DogViewModel(
     private val dogRepository: DogRepository,
     eventRepository: EventRepository,
     records: RecordRepository,
     private val scheduleRepository: ScheduleRepository,
     private val photoStore: PhotoFiles,
+    private val backups: Backups,
     currentDate: Flow<LocalDate>,
     private val zone: () -> ZoneId,
 ) : ViewModel() {
+
+    private val _backupResult = MutableStateFlow<BackupResult?>(null)
+    val backupResult: StateFlow<BackupResult?> = _backupResult
 
     /** Null until the first data arrives from the database. */
     val uiState: StateFlow<DogUiState?> = combine(
@@ -124,6 +135,28 @@ class DogViewModel(
         viewModelScope.launch { scheduleRepository.addCustomProcedure(name, intervalDays) }
     }
 
+    fun exportBackup(uri: String) = runBackup(BackupResult.EXPORTED) { backups.export(uri) }
+
+    /** Replaces everything with the file's contents; the screen asks for confirmation first. */
+    fun importBackup(uri: String) = runBackup(BackupResult.RESTORED) { backups.import(uri) }
+
+    fun backupResultShown() {
+        _backupResult.value = null
+    }
+
+    private fun runBackup(success: BackupResult, action: suspend () -> Unit) {
+        viewModelScope.launch {
+            _backupResult.value = try {
+                action()
+                success
+            } catch (e: BackupFormatException) {
+                if (e.newerVersion) BackupResult.NEWER_VERSION else BackupResult.NOT_A_BACKUP
+            } catch (e: IOException) {
+                BackupResult.FAILED
+            }
+        }
+    }
+
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
@@ -134,6 +167,7 @@ class DogViewModel(
                     container.recordRepository,
                     container.scheduleRepository,
                     container.photoStore,
+                    container.backupRepository,
                     container.currentDate,
                     container.zone,
                 )

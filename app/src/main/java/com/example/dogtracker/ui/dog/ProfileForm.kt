@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
@@ -37,8 +38,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import com.example.dogtracker.R
 import com.example.dogtracker.data.db.Dog
 import com.example.dogtracker.ui.components.birthDateText
-import com.example.dogtracker.ui.theme.DogShapes
 import com.example.dogtracker.ui.theme.Dimens
+import com.example.dogtracker.ui.theme.DogShapes
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -118,7 +119,7 @@ fun ProfileForm(state: ProfileFormState, showWeight: Boolean, modifier: Modifier
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .heightIn(min = Dimens.minTouchTarget)
-                    .clickable(role = Role.Checkbox) {
+                    .toggleable(value = !state.birthDayKnown, role = Role.Checkbox) {
                         state.birthDayKnown = !state.birthDayKnown
                         state.voiceFilled -= ProfileField.BIRTH
                     },

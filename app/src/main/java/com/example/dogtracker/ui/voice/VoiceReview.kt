@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -54,6 +55,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.input.ImeAction
@@ -79,9 +82,9 @@ import com.example.dogtracker.ui.components.builtInProcedureName
 import com.example.dogtracker.ui.components.procedureIcon
 import com.example.dogtracker.ui.components.procedureName
 import com.example.dogtracker.ui.components.rememberShortDateFormatter
+import com.example.dogtracker.ui.theme.Dimens
 import com.example.dogtracker.ui.theme.DogShapes
 import com.example.dogtracker.ui.theme.DogTrackerTheme
-import com.example.dogtracker.ui.theme.Dimens
 import com.example.dogtracker.voice.VoiceMode
 import java.time.Instant
 import java.time.LocalDate
@@ -153,6 +156,7 @@ internal fun ConfirmContent(review: Review, types: List<ProcedureType>, actions:
         text = stringResource(R.string.voice_confirm_title),
         style = MaterialTheme.typography.titleLarge,
         color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.semantics { heading() },
     )
     Spacer(Modifier.height(Dimens.space16))
     Text(
@@ -211,7 +215,7 @@ internal fun ConfirmContent(review: Review, types: List<ProcedureType>, actions:
             Text(
                 text = pluralStringResource(R.plurals.voice_save_records, count, count),
                 style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
+                textAlign = TextAlign.Center,
             )
         }
     }
@@ -306,7 +310,7 @@ private fun DraftCard(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .clickable(role = Role.Checkbox, onClick = onToggle)
+                    .toggleable(value = item.selected, role = Role.Checkbox, onValueChange = { onToggle() })
                     .padding(start = Dimens.cardPadding, end = Dimens.space4, top = Dimens.space12, bottom = Dimens.space12),
             ) {
                 Box(
@@ -319,7 +323,12 @@ private fun DraftCard(
                 }
                 Spacer(Modifier.width(Dimens.space16))
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                    Text(title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.onSurface,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
                     WeightDelta(draft, review.lastWeightGrams)
                 }
                 Checkbox(checked = item.selected, onCheckedChange = null, modifier = Modifier.size(Dimens.minTouchTarget))
@@ -376,6 +385,7 @@ private fun WeightDelta(draft: Draft, lastWeightGrams: Int?) {
         text = text,
         style = MaterialTheme.typography.bodyMedium,
         color = if (DraftFlag.WEIGHT_JUMP in draft.flags) MaterialTheme.colorScheme.error else DogTrackerTheme.extendedColors.positive,
+        softWrap = false,
     )
 }
 
@@ -384,6 +394,7 @@ private fun CardRow(label: String, value: String, onClick: (() -> Unit)?, valueC
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = Dimens.cardPadding))
     Row(
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
         modifier = Modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
@@ -394,12 +405,15 @@ private fun CardRow(label: String, value: String, onClick: (() -> Unit)?, valueC
             text = label,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f, fill = false),
         )
+        Spacer(Modifier.width(Dimens.space12))
         Text(
             text = if (onClick != null) "$value ›" else value,
             style = MaterialTheme.typography.titleMedium,
             color = valueColor,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f, fill = false),
         )
     }
 }

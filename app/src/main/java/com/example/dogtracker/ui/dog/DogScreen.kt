@@ -1,6 +1,20 @@
 package com.example.dogtracker.ui.dog
 
 import androidx.compose.foundation.clickable
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +53,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -70,9 +85,39 @@ fun DogScreen(
     contentPadding: PaddingValues = PaddingValues(),
     /** Opens the voice sheet; a bare number said there is taken as the weight. */
     onRecordWeight: () -> Unit = {},
+    /** The app-wide host, for "Копия сохранена". */
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     viewModel: DogViewModel = viewModel(factory = DogViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val backupResult by viewModel.backupResult.collectAsStateWithLifecycle()
+    var confirmingRestore by rememberSaveable { mutableStateOf(false) }
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(BACKUP_MIME)) { uri ->
+        uri?.let { viewModel.exportBackup(it.toString()) }
+    }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { viewModel.importBackup(it.toString()) }
+    }
+    BackupResultEffect(backupResult, snackbarHostState, onShown = viewModel::backupResultShown)
+    if (confirmingRestore) {
+        AlertDialog(
+            onDismissRequest = { confirmingRestore = false },
+            title = { Text(stringResource(R.string.backup_restore_title)) },
+            text = { Text(stringResource(R.string.backup_restore_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmingRestore = false
+                    // Some file managers label JSON as plain text or binary.
+                    importLauncher.launch(arrayOf(BACKUP_MIME, "text/plain", "application/octet-stream"))
+                }) { Text(stringResource(R.string.backup_restore_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmingRestore = false }) { Text(stringResource(R.string.voice_cancel)) }
+            },
+        )
+    }
+    val fileName = stringResource(R.string.backup_file_name, state?.today?.toString().orEmpty())
+
     val current = state ?: return
     var editingProfile by rememberSaveable { mutableStateOf(false) }
     var editingProcedureId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -84,6 +129,8 @@ fun DogScreen(
         onRecordWeight = onRecordWeight,
         onEditProcedure = { editingProcedureId = it.id },
         onAddProcedure = { addingProcedure = true },
+        onSaveBackup = { exportLauncher.launch(fileName) },
+        onRestoreBackup = { confirmingRestore = true },
         modifier = modifier,
         contentPadding = contentPadding,
     )
@@ -129,6 +176,8 @@ fun DogContent(
     onAddProcedure: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
+    onSaveBackup: () -> Unit = {},
+    onRestoreBackup: () -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -149,6 +198,14 @@ fun DogContent(
         }
         Spacer(Modifier.height(Dimens.space4))
         ProcedureList(state.procedures, onEditProcedure)
+        Spacer(Modifier.height(Dimens.space24))
+        BackupButton(onSaveBackup)
+        TextButton(
+            onClick = onRestoreBackup,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = Dimens.minTouchTarget),
+        ) { Text(stringResource(R.string.backup_restore), color = MaterialTheme.colorScheme.onSurfaceVariant) }
 
         // Debug builds only: run the daily reminder check without waiting for 10:00.
         if (BuildConfig.DEBUG) {
@@ -294,10 +351,13 @@ private fun ProcedureList(procedures: List<ProcedureType>, onEdit: (ProcedureTyp
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f),
                     )
+                    // Both sides share the width, so long words don't break mid-word at large font sizes.
                     Text(
                         text = intervalText(type.intervalDays) + " ›",
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
                 }
             }
@@ -325,6 +385,69 @@ private fun DogContentPreview() {
             onRecordWeight = {},
             onEditProcedure = {},
             onAddProcedure = {},
+        )
+    }
+}
+
+private const val BACKUP_MIME = "application/json"
+
+/** The dashed "Сохранить копию в файл" button from the mockup. */
+@Composable
+private fun BackupButton(onClick: () -> Unit) {
+    val outline = MaterialTheme.colorScheme.outline
+    Row(
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(DogShapes.card)
+            .drawBehind {
+                val stroke = 1.dp.toPx()
+                drawRoundRect(
+                    color = outline,
+                    topLeft = Offset(stroke / 2, stroke / 2),
+                    size = Size(size.width - stroke, size.height - stroke),
+                    cornerRadius = CornerRadius(20.dp.toPx()),
+                    style = Stroke(width = stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))),
+                )
+            }
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 64.dp)
+            .padding(horizontal = Dimens.space16),
+    ) {
+        Icon(painterResource(R.drawable.ic_download), contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
+        Spacer(Modifier.width(Dimens.space12))
+        Text(stringResource(R.string.backup_save), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+/** Success goes to the snackbar; a failure needs reading, so it's a dialog. */
+@Composable
+private fun BackupResultEffect(result: BackupResult?, snackbarHostState: SnackbarHostState, onShown: () -> Unit) {
+    when (result) {
+        null -> Unit
+        BackupResult.EXPORTED, BackupResult.RESTORED -> {
+            val text = stringResource(if (result == BackupResult.EXPORTED) R.string.backup_saved else R.string.backup_restored)
+            LaunchedEffect(result) {
+                onShown()
+                snackbarHostState.showSnackbar(text)
+            }
+        }
+        else -> AlertDialog(
+            onDismissRequest = onShown,
+            title = { Text(stringResource(R.string.backup_error_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        when (result) {
+                            BackupResult.NEWER_VERSION -> R.string.backup_error_newer
+                            BackupResult.NOT_A_BACKUP -> R.string.backup_error_not_backup
+                            else -> R.string.backup_error_io
+                        }
+                    )
+                )
+            },
+            confirmButton = { TextButton(onClick = onShown) { Text(stringResource(R.string.backup_ok)) } },
         )
     }
 }

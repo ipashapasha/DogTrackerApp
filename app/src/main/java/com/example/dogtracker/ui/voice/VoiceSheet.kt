@@ -58,6 +58,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -77,14 +78,14 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.dogtracker.R
 import com.example.dogtracker.parser.Lang
+import com.example.dogtracker.ui.theme.Dimens
 import com.example.dogtracker.ui.theme.DogShapes
 import com.example.dogtracker.ui.theme.DogTrackerTheme
-import com.example.dogtracker.ui.theme.Dimens
 import com.example.dogtracker.voice.VoiceError
 import com.example.dogtracker.voice.VoiceMode
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
+import kotlinx.coroutines.launch
 
 /** What the sheet's buttons do; kept apart from the ViewModel so the content can be previewed. */
 class VoiceSheetActions(
@@ -300,7 +301,9 @@ private fun SheetTitle(text: String, trailing: (@Composable () -> Unit)? = null)
             text = text,
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .semantics { heading() },
         )
         trailing?.invoke()
     }
@@ -488,14 +491,14 @@ internal fun SheetButtons(primary: Pair<String, () -> Unit>, secondary: Pair<Str
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = Dimens.minTouchTarget),
-            ) { Text(secondary.first, maxLines = 1) }
+            ) { Text(secondary.first, textAlign = TextAlign.Center) }
         }
         Button(
             onClick = primary.second,
             modifier = Modifier
                 .weight(1f)
                 .heightIn(min = Dimens.minTouchTarget),
-        ) { Text(primary.first, maxLines = 1) }
+        ) { Text(primary.first, textAlign = TextAlign.Center) }
     }
 }
 

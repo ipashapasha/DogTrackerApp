@@ -194,7 +194,7 @@ private fun BoxScope.MainTabs(
             HistoryScreen(contentPadding = voiceContentPadding, snackbarHostState = snackbarHostState)
         }
         composable<DogRoute> {
-            DogScreen(contentPadding = contentPadding, onRecordWeight = onVoice)
+            DogScreen(contentPadding = contentPadding, onRecordWeight = onVoice, snackbarHostState = snackbarHostState)
         }
     }
 

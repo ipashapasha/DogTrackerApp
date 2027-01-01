@@ -252,4 +252,17 @@
     <string name="onboarding_clear_date">Не помню</string>
     <string name="onboarding_back">Назад</string>
     <string name="onboarding_finish">Готово</string>
+    <string name="backup_save">Сохранить копию в файл</string>
+    <string name="backup_restore">Восстановить из файла</string>
+    <string name="backup_restore_title">Восстановить из копии?</string>
+    <string name="backup_restore_body">Все текущие записи, процедуры и профиль заменятся данными из файла. Отменить это будет нельзя.</string>
+    <string name="backup_restore_confirm">Выбрать файл</string>
+    <string name="backup_saved">Копия сохранена</string>
+    <string name="backup_restored">Данные восстановлены из копии</string>
+    <string name="backup_error_title">Не получилось</string>
+    <string name="backup_error_not_backup">Это не файл копии Dog Tracker, или он повреждён. Текущие данные не изменились.</string>
+    <string name="backup_error_newer">Копия сделана в более новой версии приложения. Обновите приложение и попробуйте снова.</string>
+    <string name="backup_error_io">Не удалось прочитать или записать файл.</string>
+    <string name="backup_ok">Понятно</string>
+    <string name="backup_file_name" translatable="false">dogtracker-%1$s.json</string>
 </resources>

@@ -48,6 +48,14 @@ class PhotoStore(context: Context) : PhotoFiles {
         name
     }
 
+    /** Stores JPEG bytes as they are (a photo restored from a backup). */
+    suspend fun saveBytes(bytes: ByteArray): String = withContext(Dispatchers.IO) {
+        dir.mkdirs()
+        val name = "dog-${System.currentTimeMillis()}.jpg"
+        File(dir, name).writeBytes(bytes)
+        name
+    }
+
     fun file(name: String): File = File(dir, name)
 
     /** Decodes a stored photo for display, at most [maxSidePx] on its longer side; null if it's gone. */

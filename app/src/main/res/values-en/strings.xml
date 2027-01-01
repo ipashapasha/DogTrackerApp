@@ -226,4 +226,16 @@
     <string name="onboarding_clear_date">Don\'t remember</string>
     <string name="onboarding_back">Back</string>
     <string name="onboarding_finish">Done</string>
+    <string name="backup_save">Save a copy to a file</string>
+    <string name="backup_restore">Restore from a file</string>
+    <string name="backup_restore_title">Restore from a copy?</string>
+    <string name="backup_restore_body">All current records, procedures and the profile will be replaced with the file\'s data. This can\'t be undone.</string>
+    <string name="backup_restore_confirm">Choose file</string>
+    <string name="backup_saved">Copy saved</string>
+    <string name="backup_restored">Data restored from the copy</string>
+    <string name="backup_error_title">Something went wrong</string>
+    <string name="backup_error_not_backup">This isn\'t a Dog Tracker copy, or it\'s damaged. Your current data hasn\'t changed.</string>
+    <string name="backup_error_newer">This copy was made by a newer version of the app. Update the app and try again.</string>
+    <string name="backup_error_io">Couldn\'t read or write the file.</string>
+    <string name="backup_ok">OK</string>
 </resources>

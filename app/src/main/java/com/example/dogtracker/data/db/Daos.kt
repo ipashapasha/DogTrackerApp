@@ -152,3 +152,56 @@ interface PlanDao {
     @Insert
     suspend fun insert(plan: Plan): Long
 }
+
+/** Whole-database reads and the replace used by backup restore. */
+@Dao
+interface BackupDao {
+    @Query("SELECT * FROM dogs ORDER BY id")
+    suspend fun dogs(): List<Dog>
+
+    @Query("SELECT * FROM procedure_types ORDER BY id")
+    suspend fun procedureTypes(): List<ProcedureType>
+
+    @Query("SELECT * FROM events ORDER BY id")
+    suspend fun events(): List<Event>
+
+    @Query("SELECT * FROM plans ORDER BY id")
+    suspend fun plans(): List<Plan>
+
+    @Query("DELETE FROM plans")
+    suspend fun deletePlans()
+
+    @Query("DELETE FROM events")
+    suspend fun deleteEvents()
+
+    @Query("DELETE FROM procedure_types")
+    suspend fun deleteProcedureTypes()
+
+    @Query("DELETE FROM dogs")
+    suspend fun deleteDogs()
+
+    @Insert
+    suspend fun insertDogs(dogs: List<Dog>)
+
+    @Insert
+    suspend fun insertProcedureTypes(types: List<ProcedureType>)
+
+    @Insert
+    suspend fun insertEvents(events: List<Event>)
+
+    @Insert
+    suspend fun insertPlans(plans: List<Plan>)
+
+    /** All or nothing: a broken file leaves the current data untouched. Children first, parents last. */
+    @Transaction
+    suspend fun replaceAll(dogs: List<Dog>, types: List<ProcedureType>, events: List<Event>, plans: List<Plan>) {
+        deletePlans()
+        deleteEvents()
+        deleteProcedureTypes()
+        deleteDogs()
+        insertDogs(dogs)
+        insertProcedureTypes(types)
+        insertEvents(events)
+        insertPlans(plans)
+    }
+}

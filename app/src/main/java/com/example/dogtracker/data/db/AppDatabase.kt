@@ -22,6 +22,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun procedureTypeDao(): ProcedureTypeDao
     abstract fun eventDao(): EventDao
     abstract fun planDao(): PlanDao
+    abstract fun backupDao(): BackupDao
 
     companion object {
         private const val NAME = "dog_tracker.db"
