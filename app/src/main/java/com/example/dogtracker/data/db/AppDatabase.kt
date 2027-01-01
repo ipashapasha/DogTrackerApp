@@ -7,12 +7,13 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 // From version 2 on: explicit migrations only, never fallbackToDestructiveMigration.
 @Database(
     entities = [Dog::class, ProcedureType::class, Event::class, Plan::class],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -25,8 +26,11 @@ abstract class AppDatabase : RoomDatabase() {
     companion object {
         private const val NAME = "dog_tracker.db"
 
+        val MIGRATIONS = arrayOf(MIGRATION_1_2)
+
         fun build(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, NAME)
+                .addMigrations(*MIGRATIONS)
                 .addCallback(SeedCallback)
                 .build()
 
@@ -34,6 +38,13 @@ abstract class AppDatabase : RoomDatabase() {
             Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
                 .addCallback(SeedCallback)
                 .build()
+    }
+}
+
+/** v2: whether the birth day is known ("род. март 2023" when only the month was said). */
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE dogs ADD COLUMN birthDayKnown INTEGER NOT NULL DEFAULT 1")
     }
 }
 

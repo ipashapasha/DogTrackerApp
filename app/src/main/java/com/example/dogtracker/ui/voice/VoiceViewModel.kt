@@ -30,7 +30,9 @@ import com.example.dogtracker.voice.VoiceMode
 import com.example.dogtracker.voice.VoiceState
 import com.example.dogtracker.voice.pickBestParse
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -78,6 +80,12 @@ sealed interface VoiceSheet {
 
 enum class MicPermission { GRANTED, ASK, BLOCKED }
 
+/** Screens that want the raw phrase instead of records (voice onboarding). */
+enum class CaptureMode { PROFILE, LAST_DONE }
+
+/** A phrase captured for [mode]: all hypotheses, best first. */
+data class CapturedPhrase(val mode: CaptureMode, val hypotheses: List<String>, val source: EventSource)
+
 /**
  * One saved draft, for the "Записал: …" snackbar. [type] is null for weights and notes;
  * [nextDue] is the procedure's next date from the schedule after saving.
@@ -124,6 +132,14 @@ class VoiceViewModel(
     ) { (sheet, lang, saved), asked, types ->
         VoiceUiState(sheet, voiceInput.mode, lang, asked, types, saved)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, VoiceUiState(mode = voiceInput.mode, lang = Lang.RU))
+
+    private val _captures = MutableSharedFlow<CapturedPhrase>(extraBufferCapacity = 1)
+
+    /** Phrases captured with [capture]; they never become records here. */
+    val captures: SharedFlow<CapturedPhrase> = _captures
+
+    /** While set, the next phrase goes to [captures] instead of being saved or reviewed. */
+    private var captureMode: CaptureMode? = null
 
     /** Set once the language pack is known to be installed, so the check doesn't repeat. */
     private var languageReady = false
@@ -201,6 +217,7 @@ class VoiceViewModel(
         job?.cancel()
         voiceInput.cancel()
         val pending = review
+        captureMode = null
         if (correcting && pending != null) {
             correcting = false
             sheet.value = reviewSheet(pending)
@@ -214,6 +231,14 @@ class VoiceViewModel(
     // endregion
 
     // region Review: ConfirmSheet and ClarifySheet
+
+    /** Listens for one phrase and hands it to [captures] (onboarding fills its own fields). */
+    fun capture(mode: CaptureMode, permission: MicPermission) {
+        review = null
+        correcting = false
+        captureMode = mode
+        onMicClick(permission)
+    }
 
     /** "Исправить": the next phrase edits the drafts. Typed phrases are corrected by typing. */
     fun startCorrection(permission: MicPermission) {
@@ -342,6 +367,12 @@ class VoiceViewModel(
     }
 
     private fun parse(texts: List<String>, source: EventSource) {
+        captureMode?.let { mode ->
+            captureMode = null
+            sheet.value = VoiceSheet.Hidden
+            _captures.tryEmit(CapturedPhrase(mode, texts, source))
+            return
+        }
         job?.cancel()
         job = viewModelScope.launch {
             val context = parserContexts.context(lang.value)

@@ -66,6 +66,9 @@ interface EventDao {
     )
     fun observeLatestWeight(dogId: Long): Flow<Event?>
 
+    @Query("SELECT * FROM events WHERE dogId = :dogId AND kind = 'WEIGHT' AND weightGrams IS NOT NULL ORDER BY at, id")
+    fun observeWeights(dogId: Long): Flow<List<Event>>
+
     @Query("SELECT * FROM events WHERE dogId = :dogId ORDER BY at DESC, id DESC")
     fun observeAll(dogId: Long): Flow<List<Event>>
 

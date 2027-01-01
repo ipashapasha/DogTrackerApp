@@ -415,7 +415,7 @@ object PhraseParser {
         val weight = readWeight(tokens, tokens.indices.filter { it !in date.consumed })
         val words = tokens.indices.filter { i ->
             tokens[i].kind == TokenKind.WORD && i !in date.consumed && i !in weightWords &&
-                tokens[i].text !in Vocabulary.fillers
+                tokens[i].text !in Vocabulary.fillers && tokens[i].text !in Vocabulary.profileFillers
         }
 
         val spans = mutableListOf<Span>()

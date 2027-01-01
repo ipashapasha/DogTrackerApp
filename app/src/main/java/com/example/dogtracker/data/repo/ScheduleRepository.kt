@@ -3,6 +3,7 @@ package com.example.dogtracker.data.repo
 import com.example.dogtracker.data.db.EventDao
 import com.example.dogtracker.data.db.Plan
 import com.example.dogtracker.data.db.PlanDao
+import com.example.dogtracker.data.db.ProcedureType
 import com.example.dogtracker.data.db.ProcedureTypeDao
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -39,6 +40,21 @@ class ScheduleRepository(
     suspend fun markReminded(procedureTypeIds: List<Long>, at: Instant) =
         procedureTypeDao.setLastReminderAt(procedureTypeIds, at)
 
+    suspend fun updateProcedure(type: ProcedureType) = procedureTypeDao.update(type)
+
+    /** A procedure the user names; the words of its name become voice keywords. */
+    suspend fun addCustomProcedure(name: String, intervalDays: Int): Long {
+        val trimmed = name.trim()
+        return procedureTypeDao.insert(
+            ProcedureType(
+                dogId = dogRepository.currentDogId(),
+                name = trimmed,
+                intervalDays = intervalDays,
+                keywords = keywordsFor(trimmed),
+            )
+        )
+    }
+
     suspend fun addPlan(procedureTypeId: Long, dueDate: LocalDate): Long =
         planDao.insert(
             Plan(
@@ -47,4 +63,12 @@ class ScheduleRepository(
                 dueDate = dueDate,
             )
         )
+
+    companion object {
+        private const val MIN_KEYWORD_LENGTH = 3
+
+        /** "Чистка ушей" → ["чистка", "ушей"]; short words like "от" would match too much. */
+        fun keywordsFor(name: String): List<String> =
+            name.lowercase().split(Regex("""[^\p{L}]+""")).filter { it.length >= MIN_KEYWORD_LENGTH }
+    }
 }

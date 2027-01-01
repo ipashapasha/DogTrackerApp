@@ -27,6 +27,7 @@ data class DogHeader(
     val ageYears: Int?,
     val ageMonths: Int?,
     val weightGrams: Int?,
+    val photo: String? = null,
 ) {
     companion object {
         fun from(dog: Dog, latestWeight: Event?, today: LocalDate): DogHeader? {
@@ -38,6 +39,7 @@ data class DogHeader(
                 ageYears = age?.years?.takeIf { it >= 1 },
                 ageMonths = age?.takeIf { it.years < 1 }?.months,
                 weightGrams = latestWeight?.weightGrams,
+                photo = dog.photoUri,
             )
         }
     }

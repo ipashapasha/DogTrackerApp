@@ -7,7 +7,6 @@
 
     <string name="today_title">Что скоро</string>
     <string name="history_title">История</string>
-    <string name="dog_title">Собака</string>
 
     <string name="placeholder_empty">Здесь пока пусто</string>
 
@@ -190,4 +189,67 @@
     <string name="history_weight_field">Вес</string>
     <string name="history_note_field">Текст заметки</string>
     <string name="history_save">Сохранить</string>
+    <string name="dog_unnamed">Ваша собака</string>
+    <string name="dog_born">род. %1$s</string>
+    <string name="dog_edit">Изменить</string>
+    <string name="dog_weight_year">Вес за год</string>
+    <string name="dog_weight_month">%1$s за месяц</string>
+    <string name="dog_weight_previous">%1$s к прошлому</string>
+    <string name="dog_weight_empty">Скажите «вес восемнадцать и шесть», и здесь появится график.</string>
+    <string name="dog_weight_record">Записать вес голосом</string>
+    <string name="dog_weight_chart">График веса за год: от %1$s до %2$s, последний %3$s</string>
+    <string name="dog_procedures">Процедуры и интервалы</string>
+    <string name="dog_procedure_add">Добавить</string>
+    <string name="interval_day">каждый день</string>
+    <string name="interval_week">раз в неделю</string>
+    <string name="interval_year">раз в год</string>
+    <plurals name="interval_days">
+        <item quantity="one">каждый %d день</item>
+        <item quantity="few">каждые %d дня</item>
+        <item quantity="many">каждые %d дней</item>
+        <item quantity="other">каждые %d дня</item>
+    </plurals>
+    <plurals name="interval_weeks">
+        <item quantity="one">каждую %d неделю</item>
+        <item quantity="few">каждые %d недели</item>
+        <item quantity="many">каждые %d недель</item>
+        <item quantity="other">каждые %d недели</item>
+    </plurals>
+    <plurals name="interval_months">
+        <item quantity="one">каждый %d месяц</item>
+        <item quantity="few">каждые %d месяца</item>
+        <item quantity="many">каждые %d месяцев</item>
+        <item quantity="other">каждые %d месяца</item>
+    </plurals>
+    <string name="interval_title">Как часто</string>
+    <string name="interval_days_field">Каждые, дней</string>
+    <string name="procedure_name_field">Название</string>
+    <string name="procedure_new_title">Новая процедура</string>
+    <string name="procedure_new_hint">Например: чистка ушей</string>
+    <string name="procedure_add_action">Добавить</string>
+
+    <string name="profile_title">Профиль</string>
+    <string name="profile_name">Кличка</string>
+    <string name="profile_breed">Порода</string>
+    <string name="profile_birth">Дата рождения</string>
+    <string name="profile_birth_month_only">Знаю только месяц и год</string>
+    <string name="profile_weight">Вес</string>
+    <string name="profile_photo_pick">Выбрать фото</string>
+    <string name="profile_photo_remove">Убрать фото</string>
+    <string name="profile_photo">Фото собаки</string>
+    <string name="onboarding_step">Шаг %1$d из %2$d</string>
+    <string name="onboarding_skip">Пропустить</string>
+    <string name="onboarding_profile_title">Расскажите\nо собаке</string>
+    <string name="onboarding_profile_body">Скажите одной фразой кличку, породу, возраст и вес. Можно и по отдельности.</string>
+    <string name="onboarding_you_said">Вы сказали</string>
+    <string name="onboarding_voice_hint">Синяя рамка: поле заполнено голосом. Нажмите, чтобы исправить.</string>
+    <string name="onboarding_next">Дальше: процедуры</string>
+    <string name="onboarding_privacy">Речь распознаётся на телефоне. Аккаунт не нужен.</string>
+    <string name="onboarding_speak">Рассказать голосом</string>
+    <string name="onboarding_last_title">Когда последний\nраз делали?</string>
+    <string name="onboarding_last_body">Скажите, например: «клещи неделю назад, когти вчера». Или выберите дату. Не помните — оставьте пустым.</string>
+    <string name="onboarding_not_remembered">не помню</string>
+    <string name="onboarding_clear_date">Не помню</string>
+    <string name="onboarding_back">Назад</string>
+    <string name="onboarding_finish">Готово</string>
 </resources>

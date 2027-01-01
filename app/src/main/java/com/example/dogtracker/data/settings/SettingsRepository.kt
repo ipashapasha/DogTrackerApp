@@ -20,6 +20,11 @@ interface SettingsRepository {
     val microphonePermissionAsked: Flow<Boolean>
 
     suspend fun setMicrophonePermissionAsked()
+
+    /** The voice onboarding was finished or skipped; it isn't offered again. */
+    val onboardingDone: Flow<Boolean>
+
+    suspend fun setOnboardingDone()
 }
 
 val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -39,8 +44,15 @@ class DataStoreSettingsRepository(private val dataStore: DataStore<Preferences>)
         dataStore.edit { it[MICROPHONE_PERMISSION_ASKED] = true }
     }
 
+    override val onboardingDone: Flow<Boolean> = dataStore.data.map { it[ONBOARDING_DONE] ?: false }
+
+    override suspend fun setOnboardingDone() {
+        dataStore.edit { it[ONBOARDING_DONE] = true }
+    }
+
     private companion object {
         val NOTIFICATION_PERMISSION_ASKED = booleanPreferencesKey("notification_permission_asked")
         val MICROPHONE_PERMISSION_ASKED = booleanPreferencesKey("microphone_permission_asked")
+        val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
     }
 }

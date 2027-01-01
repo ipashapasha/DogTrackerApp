@@ -49,6 +49,23 @@ class EventRepository(
     /** Saves an edit from the history; [Event.editedAt] is set here. */
     suspend fun update(event: Event) = eventDao.update(event.copy(editedAt = now()))
 
+    /** Weight records, oldest first. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun observeWeights(): Flow<List<Event>> =
+        dogRepository.observeDogId().flatMapLatest { eventDao.observeWeights(it) }
+
+    /** Records a weight said or typed outside the voice sheet (onboarding). */
+    suspend fun addWeight(grams: Int, source: EventSource, at: Instant = now()): Long = eventDao.insert(
+        Event(
+            dogId = dogRepository.currentDogId(),
+            kind = EventKind.WEIGHT,
+            at = at,
+            weightGrams = grams,
+            source = source,
+            createdAt = now(),
+        )
+    )
+
     @OptIn(ExperimentalCoroutinesApi::class)
     fun observeLatestWeight(): Flow<Event?> =
         dogRepository.observeDogId().flatMapLatest { eventDao.observeLatestWeight(it) }

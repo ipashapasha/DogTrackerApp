@@ -20,7 +20,9 @@ import com.example.dogtracker.voice.VoiceMode
 import com.example.dogtracker.voice.VoiceState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -335,6 +337,29 @@ class VoiceViewModelTest {
         val note = daos.events.value.single()
         assertEquals(EventKind.NOTE, note.kind)
         assertEquals("ну нет", note.note)
+    }
+
+    @Test
+    fun `a captured phrase goes to the screen that asked and is not saved`() = runTest {
+        val voice = FakeVoiceInput()
+        val vm = viewModel(voice)
+        val captured = mutableListOf<CapturedPhrase>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.captures.collect { captured += it } }
+
+        vm.capture(CaptureMode.PROFILE, MicPermission.GRANTED)
+        advanceUntilIdle()
+        voice.state.value = VoiceState.Result(listOf("Арчи бордер-колли", "арчи бордер колли"), emptyList())
+        advanceUntilIdle()
+
+        assertEquals(listOf(CapturedPhrase(CaptureMode.PROFILE, listOf("Арчи бордер-колли", "арчи бордер колли"), EventSource.VOICE)), captured)
+        assertEquals(VoiceSheet.Hidden, vm.sheet())
+        assertTrue(daos.events.value.isEmpty())
+
+        // The next phrase is a normal one again.
+        vm.submitText("подстриг когти")
+        advanceUntilIdle()
+        assertEquals(1, captured.size)
+        assertEquals(nailsId, daos.events.value.single().procedureTypeId)
     }
 
     @Test

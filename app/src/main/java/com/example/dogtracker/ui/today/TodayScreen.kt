@@ -55,6 +55,7 @@ import com.example.dogtracker.data.db.ProcedureType
 import com.example.dogtracker.data.repo.DueItem
 import com.example.dogtracker.reminders.hasNotificationPermission
 import com.example.dogtracker.reminders.notificationsAllowed
+import com.example.dogtracker.ui.components.DogAvatar
 import com.example.dogtracker.ui.components.DueCard
 import com.example.dogtracker.ui.components.DueRow
 import com.example.dogtracker.ui.components.DueRowGroup
@@ -296,18 +297,7 @@ private fun TodayHeader(dog: DogHeader?, today: LocalDate, dates: ShortDateForma
 @Composable
 private fun DogHeaderRow(dog: DogHeader) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            modifier = Modifier
-                .size(56.dp)
-                .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = dog.name.take(1).uppercase(),
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
+        DogAvatar(name = dog.name, photo = dog.photo, size = 56.dp)
         Spacer(Modifier.width(Dimens.space16))
         Column(Modifier.weight(1f)) {
             Text(dog.name, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)

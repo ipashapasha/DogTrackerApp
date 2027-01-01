@@ -1,5 +1,6 @@
 package com.example.dogtracker.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -18,6 +19,9 @@ data class Dog(
     val breed: String? = null,
     val birthDate: LocalDate? = null,
     val photoUri: String? = null,
+    /** False when only the month and year of birth are known; [birthDate] is then the 1st of that month. */
+    @ColumnInfo(defaultValue = "1")
+    val birthDayKnown: Boolean = true,
 )
 
 /** Procedures that ship with the app. Display names come from string resources by key. */

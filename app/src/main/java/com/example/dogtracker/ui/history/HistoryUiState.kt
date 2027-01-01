@@ -67,7 +67,7 @@ object HistoryList {
         HistoryFilter.NOTES -> event.kind == EventKind.NOTE
     }
 
-    private fun weightChange(event: Event, weightsOldestFirst: List<Event>): WeightChange? {
+    fun weightChange(event: Event, weightsOldestFirst: List<Event>): WeightChange? {
         val grams = event.weightGrams ?: return null
         val earlier = weightsOldestFirst.filter { it.at < event.at || (it.at == event.at && it.id < event.id) }
         val monthAgo = earlier.lastOrNull { !it.at.isAfter(event.at.minus(MONTH)) }

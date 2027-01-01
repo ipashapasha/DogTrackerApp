@@ -42,6 +42,25 @@ class PhraseParserTest {
     }
 
     @Test
+    fun `profile phrase as people say it`() {
+        // The phrase from the onboarding mockup.
+        val profile = PhraseParser.parse(
+            "Арчи, бордер-колли, родился в марте двадцать третьего, весит восемнадцать четыреста",
+            context.copy(expectProfile = true),
+        ).drafts.single().profile!!
+
+        assertEquals("Арчи", profile.name)
+        assertEquals("бордер-колли", profile.breed)
+        assertEquals(LocalDate.of(2023, 3, 1), profile.birthDate)
+        assertFalse(profile.birthDayKnown)
+        assertEquals(18_400, profile.weightGrams)
+
+        val named = PhraseParser.parse("зовут Бим, порода лабрадор", context.copy(expectProfile = true)).drafts.single().profile!!
+        assertEquals("Бим", named.name)
+        assertEquals("лабрадор", named.breed)
+    }
+
+    @Test
     fun `date alone is a correction`() {
         // «нет, позавчера» during review changes the draft's date instead of creating a record.
         val result = PhraseParser.parse("нет, позавчера", context)

@@ -15,4 +15,10 @@ class FakeSettingsRepository : SettingsRepository {
     override suspend fun setMicrophonePermissionAsked() {
         microphonePermissionAsked.value = true
     }
+
+    override val onboardingDone = MutableStateFlow(false)
+
+    override suspend fun setOnboardingDone() {
+        onboardingDone.value = true
+    }
 }

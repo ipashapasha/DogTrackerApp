@@ -57,6 +57,11 @@ class FakeDaos {
                 .maxWithOrNull(compareBy<Event> { it.at }.thenBy { it.id })
         }
 
+        override fun observeWeights(dogId: Long): Flow<List<Event>> = events.map { list ->
+            list.filter { it.dogId == dogId && it.kind == EventKind.WEIGHT && it.weightGrams != null }
+                .sortedWith(compareBy<Event> { it.at }.thenBy { it.id })
+        }
+
         override fun observeAll(dogId: Long): Flow<List<Event>> = events.map { list ->
             list.filter { it.dogId == dogId }.sortedWith(compareByDescending<Event> { it.at }.thenByDescending { it.id })
         }
