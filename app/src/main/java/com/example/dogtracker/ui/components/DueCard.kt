@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -124,13 +125,17 @@ fun DueRowGroup(
     }
 }
 
-/** Compact row for later or never-done procedures: name, then a date or a check button. */
+/**
+ * Compact row for later or never-done procedures: name, then a date or a check button.
+ * [dotColor] puts a small dot before the name (the category's color in the calendar).
+ */
 @Composable
 fun DueRow(
     title: String,
     modifier: Modifier = Modifier,
     trailingText: String? = null,
     onMarkDone: (() -> Unit)? = null,
+    dotColor: Color? = null,
 ) {
     Row(
         modifier = modifier
@@ -140,6 +145,13 @@ fun DueRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Dimens.space12),
     ) {
+        if (dotColor != null) {
+            Box(
+                Modifier
+                    .size(8.dp)
+                    .background(dotColor, CircleShape),
+            )
+        }
         Text(
             text = title,
             style = MaterialTheme.typography.bodyLarge,

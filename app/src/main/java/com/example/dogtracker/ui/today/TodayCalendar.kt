@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -124,10 +121,6 @@ fun TodayCalendar(
                         )
                     }
                 }
-            }
-            if (period.view == CalendarView.MONTH) {
-                Spacer(Modifier.height(Dimens.space8))
-                Legend()
             }
         }
     }
@@ -311,40 +304,6 @@ private fun dayDescription(date: LocalDate, isToday: Boolean, marks: List<DayMar
         text = stringResource(R.string.calendar_day_marks, text, parts.joinToString(stringResource(R.string.calendar_marks_separator)))
     }
     return if (isToday) stringResource(R.string.calendar_today, text) else text
-}
-
-/** Month view only: what the colors and symbols mean. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun Legend() {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(Dimens.space12, Alignment.CenterHorizontally),
-        verticalArrangement = Arrangement.spacedBy(Dimens.space4),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        listOf(CareCategory.MEDS, CareCategory.CARE, CareCategory.VET, CareCategory.WEIGHT).forEach { category ->
-            LegendItem(stringResource(categoryName(category))) {
-                Box(
-                    Modifier
-                        .size(8.dp)
-                        .background(categoryColor(category), CircleShape),
-                )
-            }
-        }
-        LegendItem(stringResource(R.string.calendar_status_done)) { CheckMark(MaterialTheme.colorScheme.onSurfaceVariant, 12.dp) }
-        LegendItem(stringResource(R.string.calendar_status_overdue)) {
-            Text(stringResource(R.string.calendar_overdue_symbol), fontSize = 11.sp)
-        }
-    }
-}
-
-@Composable
-private fun LegendItem(label: String, symbol: @Composable () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        symbol()
-        Spacer(Modifier.width(Dimens.space4))
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
 }
 
 @Preview(showBackground = true, backgroundColor = 0xFFF5F5F2)

@@ -68,6 +68,7 @@ import com.example.dogtracker.ui.components.NotificationsOffBanner
 import com.example.dogtracker.ui.components.SectionHeader
 import com.example.dogtracker.ui.components.ShortDateFormatter
 import com.example.dogtracker.ui.components.UndoSnackbarEffect
+import com.example.dogtracker.ui.components.categoryColor
 import com.example.dogtracker.ui.components.procedureIcon
 import com.example.dogtracker.ui.components.procedureName
 import com.example.dogtracker.ui.components.rememberShortDateFormatter
@@ -261,6 +262,7 @@ fun TodayContent(
                 DueRow(
                     title = procedureName(entry.item.procedureType),
                     trailingText = dates.dayMonth(entry.item.dueDate!!, state.today),
+                    dotColor = categoryColor(entry.item.procedureType.category),
                 )
             }
             rowSection(key = "never", title = R.string.section_never_done, entries = sections.neverDone) { entry ->

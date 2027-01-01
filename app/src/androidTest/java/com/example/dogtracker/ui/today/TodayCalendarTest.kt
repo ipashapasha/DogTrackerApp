@@ -72,11 +72,11 @@ class TodayCalendarTest {
     }
 
     @Test
-    fun switchingToMonthShowsTheLegendAndArrowsPage() {
+    fun switchingToMonthPagesByMonthWithoutALegend() {
         rule.onNodeWithText(context.getString(R.string.calendar_month)).performClick()
         val january = CalendarPeriod.of(CalendarView.MONTH, today)
         rule.onNodeWithText(january.label(locale)).assertExists()
-        rule.onNodeWithText(context.getString(R.string.category_meds)).assertExists()
+        rule.onNodeWithText(context.getString(R.string.category_meds)).assertDoesNotExist()
 
         rule.onNodeWithContentDescription(context.getString(R.string.calendar_next_month)).performClick()
         rule.onNodeWithText(january.shift(1).label(locale)).assertExists()
