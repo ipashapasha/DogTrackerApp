@@ -51,6 +51,10 @@ Android 11 (API 30) or newer is required; the app targets API 37.
 
 Speech recognition often isn't available on emulators. There, use the keyboard button: typed text goes through the same parser. On a phone, download the offline speech pack for your language in the system speech recognition settings so that recognition works without a network.
 
+## License
+
+TellTail is released under the [MIT License](LICENSE).
+
 ## Third-party assets
 
 The app uses the [Manrope](https://github.com/sharanda/manrope) and [Inter](https://github.com/rsms/inter) fonts under the SIL Open Font License; the license texts are in `app/src/main/assets/licenses/`.
