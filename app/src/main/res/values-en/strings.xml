@@ -1,0 +1,11 @@
+<resources>
+    <string name="tab_today">Today</string>
+    <string name="tab_history">History</string>
+    <string name="tab_dog">Dog</string>
+
+    <string name="today_title">Coming up</string>
+    <string name="history_title">History</string>
+    <string name="dog_title">Dog</string>
+
+    <string name="placeholder_empty">Nothing here yet</string>
+</resources>

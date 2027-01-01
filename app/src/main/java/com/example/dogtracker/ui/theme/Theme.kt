@@ -1,58 +1,135 @@
 package com.example.dogtracker.ui.theme
 
-import android.app.Activity
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+
+// Secondary and tertiary reuse the primary accent: the design has a single accent color,
+// and M3 components (e.g. the navigation bar indicator) read secondaryContainer.
+private val LightColorScheme = lightColorScheme(
+    primary = PrimaryLight,
+    onPrimary = OnPrimaryLight,
+    primaryContainer = PrimaryContainerLight,
+    onPrimaryContainer = PrimaryLight,
+    inversePrimary = PrimaryDark,
+    secondary = PrimaryLight,
+    onSecondary = OnPrimaryLight,
+    secondaryContainer = PrimaryContainerLight,
+    onSecondaryContainer = PrimaryLight,
+    tertiary = PrimaryLight,
+    onTertiary = OnPrimaryLight,
+    tertiaryContainer = PrimaryContainerLight,
+    onTertiaryContainer = PrimaryLight,
+    background = BackgroundLight,
+    onBackground = OnSurfaceLight,
+    surface = SurfaceLight,
+    onSurface = OnSurfaceLight,
+    surfaceVariant = SurfaceVariantLight,
+    onSurfaceVariant = OnSurfaceVariantLight,
+    surfaceTint = PrimaryLight,
+    inverseSurface = OnSurfaceLight,
+    inverseOnSurface = OnSurfaceDark,
+    error = ErrorLight,
+    onError = OnPrimaryLight,
+    errorContainer = ErrorContainerLight,
+    onErrorContainer = ErrorLight,
+    outline = OutlineLight,
+    outlineVariant = OutlineVariantLight,
+    surfaceBright = SurfaceLight,
+    surfaceDim = BackgroundLight,
+    surfaceContainerLowest = SurfaceLight,
+    surfaceContainerLow = SurfaceLight,
+    surfaceContainer = SurfaceLight,
+    surfaceContainerHigh = BackgroundLight,
+    surfaceContainerHighest = SurfaceVariantLight,
+)
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
+    primary = PrimaryDark,
+    onPrimary = OnPrimaryDark,
+    primaryContainer = PrimaryContainerDark,
+    onPrimaryContainer = PrimaryDark,
+    inversePrimary = PrimaryLight,
+    secondary = PrimaryDark,
+    onSecondary = OnPrimaryDark,
+    secondaryContainer = PrimaryContainerDark,
+    onSecondaryContainer = PrimaryDark,
+    tertiary = PrimaryDark,
+    onTertiary = OnPrimaryDark,
+    tertiaryContainer = PrimaryContainerDark,
+    onTertiaryContainer = PrimaryDark,
+    background = BackgroundDark,
+    onBackground = OnSurfaceDark,
+    surface = SurfaceDark,
+    onSurface = OnSurfaceDark,
+    surfaceVariant = SurfaceVariantDark,
+    onSurfaceVariant = OnSurfaceVariantDark,
+    surfaceTint = PrimaryDark,
+    inverseSurface = OnSurfaceDark,
+    inverseOnSurface = OnSurfaceLight,
+    error = ErrorDark,
+    onError = OnPrimaryDark,
+    errorContainer = ErrorContainerDark,
+    onErrorContainer = ErrorDark,
+    outline = OutlineDark,
+    outlineVariant = OutlineVariantDark,
+    surfaceBright = SurfaceVariantDark,
+    surfaceDim = BackgroundDark,
+    surfaceContainerLowest = BackgroundDark,
+    surfaceContainerLow = SurfaceDark,
+    surfaceContainer = SurfaceDark,
+    surfaceContainerHigh = SurfaceDark,
+    surfaceContainerHighest = SurfaceVariantDark,
 )
 
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+/** Colors the design uses that have no slot in the M3 [ColorScheme]. */
+@Immutable
+data class ExtendedColors(
+    val positive: Color,
+    val positiveContainer: Color,
 )
 
+private val LightExtendedColors = ExtendedColors(
+    positive = PositiveLight,
+    positiveContainer = PositiveContainerLight,
+)
+
+private val DarkExtendedColors = ExtendedColors(
+    positive = PositiveDark,
+    positiveContainer = PositiveContainerDark,
+)
+
+private val LocalExtendedColors = staticCompositionLocalOf { LightExtendedColors }
+
+// Dynamic color is off on purpose: the fixed palette is part of the design.
 @Composable
 fun DogTrackerTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
+    CompositionLocalProvider(
+        LocalExtendedColors provides if (darkTheme) DarkExtendedColors else LightExtendedColors
+    ) {
+        MaterialTheme(
+            colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
+            typography = Typography,
+            shapes = Shapes,
+            content = content
+        )
     }
+}
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+object DogTrackerTheme {
+    val extendedColors: ExtendedColors
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalExtendedColors.current
 }

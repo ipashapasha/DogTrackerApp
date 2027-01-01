@@ -2,10 +2,46 @@ package com.example.dogtracker.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
+// Tokens from docs/design-handoff.md ("Дизайн-токены"). Light / dark pairs.
 
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+val BackgroundLight = Color(0xFFF5F5F2)
+val BackgroundDark = Color(0xFF111214)
+
+val SurfaceLight = Color(0xFFFFFFFF)
+val SurfaceDark = Color(0xFF1B1D21)
+
+val SurfaceVariantLight = Color(0xFFE9E9E3)
+val SurfaceVariantDark = Color(0xFF26292E)
+
+val OnSurfaceLight = Color(0xFF15171A)
+val OnSurfaceDark = Color(0xFFECEDEF)
+
+val OnSurfaceVariantLight = Color(0xFF5B6068)
+val OnSurfaceVariantDark = Color(0xFFA3A8B0)
+
+val PrimaryLight = Color(0xFF3451D1)
+val PrimaryDark = Color(0xFF8FA2FF)
+val OnPrimaryLight = Color(0xFFFFFFFF)
+val OnPrimaryDark = Color(0xFF111214)
+
+val PrimaryContainerLight = Color(0xFFE6EAFB)
+val PrimaryContainerDark = Color(0xFF26305E)
+
+// "error" in the handoff means overdue.
+val ErrorLight = Color(0xFFB4490E)
+val ErrorDark = Color(0xFFF0955C)
+val ErrorContainerLight = Color(0xFFFBEDE3)
+val ErrorContainerDark = Color(0xFF4A2A17)
+
+// Not part of the M3 scheme, exposed through ExtendedColors.
+val PositiveLight = Color(0xFF2F7D4E)
+val PositiveDark = Color(0xFF7FD39F)
+val PositiveContainerLight = Color(0xFFE3F1E8)
+val PositiveContainerDark = Color(0xFF1D3A28) // not in the handoff, picked to match
+
+val OutlineVariantLight = Color(0xFFEDEDE8)
+val OutlineVariantDark = Color(0xFF2E3137)
+
+// Not in the handoff: border of round check buttons (screen 1).
+val OutlineLight = Color(0xFFD3D3CD)
+val OutlineDark = Color(0xFF4A4E55)
