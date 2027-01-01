@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status bar icon: the launcher's monochrome cat-and-dog head, cropped to its bounds so it fills 24dp. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="56"
+    android:viewportHeight="56">
+    <group
+        android:translateX="-28"
+        android:translateY="-27">
+        <path
+            android:fillColor="#FFFFFF"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="4"
+            android:strokeLineJoin="round"
+            android:pathData="M38,50L37,29L53,41Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M58,41C66,31 80,33 80,47C80,58 75,64 70,60C67,57 66,50 62,46Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M33,60a21,21 0,1 0,42 0a21,21 0,1 0,-42 0zM44.2,59a2.8,2.8 0,1 0,5.6 0a2.8,2.8 0,1 0,-5.6 0zM58.2,59a2.8,2.8 0,1 0,5.6 0a2.8,2.8 0,1 0,-5.6 0zM50.8,67a3.2,2.4 0,1 0,6.4 0a3.2,2.4 0,1 0,-6.4 0z" />
+    </group>
+</vector>

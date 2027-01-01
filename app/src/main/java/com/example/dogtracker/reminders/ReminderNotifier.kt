@@ -58,7 +58,7 @@ class AndroidReminderNotifier(private val context: Context) : ReminderNotifier {
         }
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_dog)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(procedureName(context, type))
             .setContentText(text)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
