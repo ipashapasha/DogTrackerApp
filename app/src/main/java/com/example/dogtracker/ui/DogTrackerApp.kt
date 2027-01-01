@@ -2,24 +2,28 @@ package com.example.dogtracker.ui
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -28,6 +32,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.dogtracker.R
+import com.example.dogtracker.ui.components.FloatingNavBar
+import com.example.dogtracker.ui.components.FloatingNavBarHeight
+import com.example.dogtracker.ui.components.FloatingNavBarMargin
+import com.example.dogtracker.ui.components.NavBarItem
 import com.example.dogtracker.ui.dog.DogScreen
 import com.example.dogtracker.ui.history.HistoryScreen
 import com.example.dogtracker.ui.theme.DogTrackerTheme
@@ -53,64 +61,66 @@ private enum class TopLevelDestination(
     DOG(DogRoute, R.string.tab_dog, R.drawable.ic_dog),
 }
 
+// Material "fade through" for switching between top-level tabs.
+private const val FADE_OUT_MILLIS = 90
+private const val FADE_IN_MILLIS = 210
+private val tabEnter: EnterTransition =
+    fadeIn(tween(FADE_IN_MILLIS, delayMillis = FADE_OUT_MILLIS)) +
+        scaleIn(tween(FADE_IN_MILLIS, delayMillis = FADE_OUT_MILLIS), initialScale = 0.96f)
+private val tabExit: ExitTransition = fadeOut(tween(FADE_OUT_MILLIS))
+
 @Composable
 fun DogTrackerApp() {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
+    val selectedIndex = TopLevelDestination.entries.indexOfFirst { destination ->
+        currentDestination?.hierarchy?.any { it.hasRoute(destination.route::class) } == true
+    }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = {
-            Column {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 0.dp,
-                ) {
-                    TopLevelDestination.entries.forEach { destination ->
-                        val selected = currentDestination?.hierarchy
-                            ?.any { it.hasRoute(destination.route::class) } == true
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = {
-                                navController.navigate(destination.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = { Icon(painterResource(destination.icon), contentDescription = null) },
-                            label = {
-                                Text(
-                                    text = stringResource(destination.label),
-                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                )
-                            },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = MaterialTheme.colorScheme.primary,
-                                selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            ),
-                        )
-                    }
-                }
-            }
-        }
-    ) { innerPadding ->
+    // The bar floats over the content, so screens pad their scrollable content to clear it.
+    val contentPadding = PaddingValues(
+        bottom = FloatingNavBarHeight + FloatingNavBarMargin * 2 +
+            WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    )
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
         NavHost(
             navController = navController,
             startDestination = TodayRoute,
-            modifier = Modifier.padding(innerPadding),
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding(),
+            enterTransition = { tabEnter },
+            exitTransition = { tabExit },
+            popEnterTransition = { tabEnter },
+            popExitTransition = { tabExit },
         ) {
-            composable<TodayRoute> { TodayScreen() }
-            composable<HistoryRoute> { HistoryScreen() }
-            composable<DogRoute> { DogScreen() }
+            composable<TodayRoute> { TodayScreen(contentPadding = contentPadding) }
+            composable<HistoryRoute> { HistoryScreen(contentPadding = contentPadding) }
+            composable<DogRoute> { DogScreen(contentPadding = contentPadding) }
         }
+
+        FloatingNavBar(
+            items = TopLevelDestination.entries.map { NavBarItem(stringResource(it.label), it.icon) },
+            selectedIndex = selectedIndex,
+            onSelect = { index ->
+                navController.navigate(TopLevelDestination.entries[index].route) {
+                    popUpTo(navController.graph.findStartDestination().id) {
+                        saveState = true
+                    }
+                    launchSingleTop = true
+                    restoreState = true
+                }
+            },
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding(),
+        )
     }
 }
 

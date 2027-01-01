@@ -1,6 +1,7 @@
 package com.example.dogtracker.ui.components
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -17,10 +18,15 @@ import com.example.dogtracker.ui.theme.Dimens
 
 /** Temporary body for tabs that have no content yet. */
 @Composable
-fun ScreenPlaceholder(title: String, modifier: Modifier = Modifier) {
+fun ScreenPlaceholder(
+    title: String,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
+) {
     Column(
         modifier = modifier
             .fillMaxSize()
+            .padding(contentPadding)
             .padding(horizontal = Dimens.screenEdge, vertical = Dimens.space24)
     ) {
         Text(

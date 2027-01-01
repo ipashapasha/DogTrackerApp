@@ -60,6 +60,7 @@ import java.time.LocalDate
 @Composable
 fun TodayScreen(
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
     viewModel: TodayViewModel = viewModel(factory = TodayViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -71,6 +72,7 @@ fun TodayScreen(
             snackbarHostState = snackbarHostState,
             onMarkDone = viewModel::markDone,
             modifier = modifier,
+            contentPadding = contentPadding,
         )
         UndoSnackbarEffect(
             message = current.undo,
@@ -118,8 +120,11 @@ fun TodayContent(
     snackbarHostState: SnackbarHostState,
     onMarkDone: (ProcedureType) -> Unit,
     modifier: Modifier = Modifier,
+    /** Space taken by the floating navigation bar; content scrolls under it. */
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     val dates = rememberShortDateFormatter()
+    val bottomInset = contentPadding.calculateBottomPadding()
 
     Box(modifier.fillMaxSize()) {
         LazyColumn(
@@ -128,8 +133,7 @@ fun TodayContent(
                 start = Dimens.screenEdge,
                 end = Dimens.screenEdge,
                 top = Dimens.space24,
-                // Room for the undo snackbar so it never covers the last row.
-                bottom = 96.dp,
+                bottom = bottomInset + Dimens.space24,
             ),
         ) {
             item(key = "header") {
@@ -187,7 +191,9 @@ fun TodayContent(
 
         SnackbarHost(
             hostState = snackbarHostState,
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = bottomInset),
         ) { data -> UndoSnackbar(data) }
     }
 }
