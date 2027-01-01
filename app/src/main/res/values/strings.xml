@@ -2,11 +2,11 @@
     <string name="app_name" translatable="false">TellTail</string>
 
     <string name="tab_today">Сегодня</string>
-    <string name="tab_history">История</string>
-    <string name="tab_dog">Собака</string>
+    <string name="tab_history">Лента</string>
+    <string name="tab_dog">Питомец</string>
 
     <string name="today_title">Что скоро</string>
-    <string name="history_title">История</string>
+    <string name="history_title">Лента</string>
 
     <string name="placeholder_empty">Здесь пока пусто</string>
 
@@ -189,7 +189,7 @@
     <string name="history_weight_field">Вес</string>
     <string name="history_note_field">Текст заметки</string>
     <string name="history_save">Сохранить</string>
-    <string name="dog_unnamed">Ваша собака</string>
+    <string name="dog_unnamed">Ваш питомец</string>
     <string name="dog_born">род. %1$s</string>
     <string name="dog_edit">Изменить</string>
     <string name="dog_weight_year">Вес за год</string>
@@ -236,10 +236,10 @@
     <string name="profile_weight">Вес</string>
     <string name="profile_photo_pick">Выбрать фото</string>
     <string name="profile_photo_remove">Убрать фото</string>
-    <string name="profile_photo">Фото собаки</string>
+    <string name="profile_photo">Фото питомца</string>
     <string name="onboarding_step">Шаг %1$d из %2$d</string>
     <string name="onboarding_skip">Пропустить</string>
-    <string name="onboarding_profile_title">Расскажите\nо собаке</string>
+    <string name="onboarding_profile_title">Расскажите\nо питомце</string>
     <string name="onboarding_profile_body">Скажите одной фразой кличку, породу, возраст и вес. Можно и по отдельности.</string>
     <string name="onboarding_you_said">Вы сказали</string>
     <string name="onboarding_voice_hint">Синяя рамка: поле заполнено голосом. Нажмите, чтобы исправить.</string>

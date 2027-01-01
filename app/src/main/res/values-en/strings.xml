@@ -1,10 +1,10 @@
 <resources>
     <string name="tab_today">Today</string>
-    <string name="tab_history">History</string>
-    <string name="tab_dog">Dog</string>
+    <string name="tab_history">Timeline</string>
+    <string name="tab_dog">Pet</string>
 
     <string name="today_title">Coming up</string>
-    <string name="history_title">History</string>
+    <string name="history_title">Timeline</string>
 
     <string name="placeholder_empty">Nothing here yet</string>
 
@@ -169,7 +169,7 @@
     <string name="history_weight_field">Weight</string>
     <string name="history_note_field">Note text</string>
     <string name="history_save">Save</string>
-    <string name="dog_unnamed">Your dog</string>
+    <string name="dog_unnamed">Your pet</string>
     <string name="dog_born">born %1$s</string>
     <string name="dog_edit">Edit</string>
     <string name="dog_weight_year">Weight this year</string>
@@ -210,10 +210,10 @@
     <string name="profile_weight">Weight</string>
     <string name="profile_photo_pick">Choose photo</string>
     <string name="profile_photo_remove">Remove photo</string>
-    <string name="profile_photo">Dog photo</string>
+    <string name="profile_photo">Pet photo</string>
     <string name="onboarding_step">Step %1$d of %2$d</string>
     <string name="onboarding_skip">Skip</string>
-    <string name="onboarding_profile_title">Tell us\nabout your dog</string>
+    <string name="onboarding_profile_title">Tell us\nabout your pet</string>
     <string name="onboarding_profile_body">Say the name, breed, age and weight in one phrase. Or one at a time.</string>
     <string name="onboarding_you_said">You said</string>
     <string name="onboarding_voice_hint">Blue border: filled in by voice. Tap to correct.</string>

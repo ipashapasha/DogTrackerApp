@@ -1,6 +1,6 @@
 # TellTail
 
-An offline Android app for looking after one dog. You say what you did ("gave a flea pill yesterday evening", "weight eighteen point six") and the app records it, works out when each procedure is due next and reminds you. It also has a keyboard and one-tap marks for when speaking isn't convenient.
+An offline Android app for looking after your pet. You say what you did ("gave a flea pill yesterday evening", "weight eighteen point six") and the app records it, works out when each procedure is due next and reminds you. It also has a keyboard and one-tap marks for when speaking isn't convenient.
 
 The app needs no account and makes no network requests. Speech is recognized on the phone, and audio is never stored or sent anywhere.
 
@@ -12,8 +12,8 @@ The app needs no account and makes no network requests. Speech is recognized on 
   - Unclear phrases get a follow-up question; anything unrecognized can be kept as a note.
 - **What's coming up.** Flea and tick treatment, deworming, vaccinations, nail trims and baths, each with its own interval, plus procedures you add yourself. Overdue, this week and later are grouped on the main screen, and a procedure is marked done with one tap.
 - **Reminders.** A daily notification (around 10:00) for procedures that are due or overdue, with a "Mark done" action.
-- **History.** All records grouped by day, with filters. Swipe a record to edit or delete it; deleting can be undone.
-- **Dog profile.** Photo, breed, birth date, a yearly weight chart and the procedure intervals. A short voice onboarding fills in the profile from a single phrase.
+- **Timeline.** All records grouped by day, with filters. Swipe a record to edit or delete it; deleting can be undone.
+- **Pet profile.** Photo, breed, birth date, a yearly weight chart and the procedure intervals. A short voice onboarding fills in the profile from a single phrase.
 - **Backup.** Save all data to a JSON file through the system file picker (the phone, Google Drive or any other provider) and restore it later.
 - **Accessibility.** Dark theme, TalkBack labels and actions, and layouts that hold up at large font sizes.
 
@@ -33,7 +33,7 @@ Android 11 (API 30) or newer is required; the app targets API 37.
 
 - `app/` is the Android app:
   - `data/` has the Room database, repositories, settings, photo storage and backup;
-  - `ui/` has the Compose screens (Today, History, Dog, onboarding) and the voice sheets;
+  - `ui/` has the Compose screens (Today, Timeline, Pet, onboarding) and the voice sheets;
   - `voice/` wraps the speech recognizer;
   - `reminders/` holds the WorkManager worker, notifications and receivers.
 - `parser/` is a pure Kotlin module (no Android dependencies) that turns a phrase into draft records. Its tests run on the plain JVM.
