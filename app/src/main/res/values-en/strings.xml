@@ -8,4 +8,42 @@
     <string name="dog_title">Dog</string>
 
     <string name="placeholder_empty">Nothing here yet</string>
+
+    <string name="procedure_flea_tick">Fleas and ticks</string>
+    <string name="procedure_deworm">Deworming</string>
+    <string name="procedure_vaccine">Vaccination</string>
+    <string name="procedure_nails">Nails</string>
+    <string name="procedure_bath">Bath</string>
+
+    <string name="section_overdue">Overdue</string>
+    <string name="section_this_week">This week</string>
+    <string name="section_later">Later</string>
+    <string name="section_never_done">Not done yet</string>
+
+    <string name="due_today">today</string>
+    <string name="due_tomorrow">tomorrow</string>
+    <string name="due_yesterday">yesterday</string>
+    <string name="due_was">was due %1$s</string>
+    <plurals name="due_days_ago">
+        <item quantity="one">%d day ago</item>
+        <item quantity="other">%d days ago</item>
+    </plurals>
+    <plurals name="due_in_days">
+        <item quantity="one">in %d day</item>
+        <item quantity="other">in %d days</item>
+    </plurals>
+
+    <string name="mark_done">Mark done: %1$s</string>
+    <string name="undo_recorded_today">Logged: %1$s, today</string>
+    <string name="undo_action">Undo</string>
+
+    <plurals name="dog_age_years">
+        <item quantity="one">%d\u00A0year</item>
+        <item quantity="other">%d\u00A0years</item>
+    </plurals>
+    <plurals name="dog_age_months">
+        <item quantity="one">%d\u00A0month</item>
+        <item quantity="other">%d\u00A0months</item>
+    </plurals>
+    <string name="weight_kg">%1$s\u00A0kg</string>
 </resources>

@@ -95,16 +95,20 @@ private val DarkColorScheme = darkColorScheme(
 data class ExtendedColors(
     val positive: Color,
     val positiveContainer: Color,
+    /** Positive color on inverse surfaces (e.g. the dark undo snackbar in light theme). */
+    val inversePositive: Color,
 )
 
 private val LightExtendedColors = ExtendedColors(
     positive = PositiveLight,
     positiveContainer = PositiveContainerLight,
+    inversePositive = PositiveDark,
 )
 
 private val DarkExtendedColors = ExtendedColors(
     positive = PositiveDark,
     positiveContainer = PositiveContainerDark,
+    inversePositive = PositiveLight,
 )
 
 private val LocalExtendedColors = staticCompositionLocalOf { LightExtendedColors }

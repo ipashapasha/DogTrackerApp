@@ -1,22 +1,336 @@
 package com.example.dogtracker.ui.today
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.dogtracker.R
-import com.example.dogtracker.ui.components.ScreenPlaceholder
+import com.example.dogtracker.data.db.BuiltInProcedure
+import com.example.dogtracker.data.db.ProcedureType
+import com.example.dogtracker.data.repo.DueItem
+import com.example.dogtracker.ui.components.DueCard
+import com.example.dogtracker.ui.components.DueRow
+import com.example.dogtracker.ui.components.DueRowGroup
+import com.example.dogtracker.ui.components.SectionHeader
+import com.example.dogtracker.ui.components.ShortDateFormatter
+import com.example.dogtracker.ui.components.UndoSnackbar
+import com.example.dogtracker.ui.components.procedureIcon
+import com.example.dogtracker.ui.components.procedureName
+import com.example.dogtracker.ui.components.rememberShortDateFormatter
+import com.example.dogtracker.ui.components.showUndo
 import com.example.dogtracker.ui.theme.DogTrackerTheme
+import com.example.dogtracker.ui.theme.Dimens
+import java.time.LocalDate
 
 @Composable
-fun TodayScreen(modifier: Modifier = Modifier) {
-    ScreenPlaceholder(title = stringResource(R.string.today_title), modifier = modifier)
+fun TodayScreen(
+    modifier: Modifier = Modifier,
+    viewModel: TodayViewModel = viewModel(factory = TodayViewModel.Factory),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    state?.let { current ->
+        TodayContent(
+            state = current,
+            snackbarHostState = snackbarHostState,
+            onMarkDone = viewModel::markDone,
+            modifier = modifier,
+        )
+        UndoSnackbarEffect(
+            message = current.undo,
+            snackbarHostState = snackbarHostState,
+            onUndo = viewModel::undo,
+            onDismissed = viewModel::undoDismissed,
+        )
+    }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFFF5F5F2)
 @Composable
-private fun TodayScreenPreview() {
+private fun UndoSnackbarEffect(
+    message: DoneMessage?,
+    snackbarHostState: SnackbarHostState,
+    onUndo: (DoneMessage) -> Unit,
+    onDismissed: (DoneMessage) -> Unit,
+) {
+    if (message == null) return
+    val locale = LocalConfiguration.current.locales[0]
+    val rawName = procedureName(message.procedureType)
+    // Built-in names are title-cased; mid-sentence they read better in lower case ("Записал: когти").
+    val name = if (message.procedureType.builtIn != null) rawName.replaceFirstChar { it.lowercase(locale) } else rawName
+    val text = stringResource(R.string.undo_recorded_today, name)
+    val action = stringResource(R.string.undo_action)
+    val accessibilityManager = LocalAccessibilityManager.current
+    val currentOnUndo by rememberUpdatedState(onUndo)
+    val currentOnDismissed by rememberUpdatedState(onDismissed)
+
+    // A new message cancels this effect, which dismisses the previous snackbar.
+    LaunchedEffect(message) {
+        if (snackbarHostState.showUndo(text, action, accessibilityManager)) {
+            currentOnUndo(message)
+        } else {
+            currentOnDismissed(message)
+        }
+    }
+}
+
+@Composable
+fun TodayContent(
+    state: TodayUiState,
+    snackbarHostState: SnackbarHostState,
+    onMarkDone: (ProcedureType) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val dates = rememberShortDateFormatter()
+
+    Box(modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = Dimens.screenEdge,
+                end = Dimens.screenEdge,
+                top = Dimens.space24,
+                // Room for the undo snackbar so it never covers the last row.
+                bottom = 96.dp,
+            ),
+        ) {
+            item(key = "header") {
+                TodayHeader(dog = state.dog, today = state.today, dates = dates)
+                Spacer(Modifier.height(Dimens.space24))
+                Text(
+                    text = stringResource(R.string.today_title),
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.semantics { heading() },
+                )
+            }
+
+            val sections = state.sections
+            cardSection(
+                key = "overdue",
+                title = R.string.section_overdue,
+                titleColor = { MaterialTheme.colorScheme.error },
+                entries = sections.overdue,
+            ) { entry ->
+                DueCard(
+                    title = procedureName(entry.item.procedureType),
+                    subtitle = overdueSubtitle(entry, state.today, dates),
+                    icon = procedureIcon(entry.item.procedureType),
+                    overdue = true,
+                    onMarkDone = { onMarkDone(entry.item.procedureType) },
+                )
+            }
+            cardSection(
+                key = "week",
+                title = R.string.section_this_week,
+                entries = sections.thisWeek,
+            ) { entry ->
+                DueCard(
+                    title = procedureName(entry.item.procedureType),
+                    subtitle = upcomingSubtitle(entry, dates),
+                    icon = procedureIcon(entry.item.procedureType),
+                    overdue = false,
+                    onMarkDone = { onMarkDone(entry.item.procedureType) },
+                )
+            }
+            rowSection(key = "later", title = R.string.section_later, entries = sections.later) { entry ->
+                DueRow(
+                    title = procedureName(entry.item.procedureType),
+                    trailingText = dates.dayMonth(entry.item.dueDate!!, state.today),
+                )
+            }
+            rowSection(key = "never", title = R.string.section_never_done, entries = sections.neverDone) { entry ->
+                DueRow(
+                    title = procedureName(entry.item.procedureType),
+                    onMarkDone = { onMarkDone(entry.item.procedureType) },
+                )
+            }
+        }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) { data -> UndoSnackbar(data) }
+    }
+}
+
+private fun LazyListScope.sectionHeader(
+    key: String,
+    title: Int,
+    titleColor: @Composable () -> Color,
+) {
+    item(key = "$key-header") {
+        SectionHeader(
+            text = stringResource(title),
+            color = titleColor(),
+            modifier = Modifier.padding(top = Dimens.space24, bottom = Dimens.space12),
+        )
+    }
+}
+
+private fun LazyListScope.cardSection(
+    key: String,
+    title: Int,
+    entries: List<DueEntry>,
+    titleColor: @Composable () -> Color = { MaterialTheme.colorScheme.onSurfaceVariant },
+    card: @Composable (DueEntry) -> Unit,
+) {
+    if (entries.isEmpty()) return
+    sectionHeader(key, title, titleColor)
+    items(entries, key = { "$key-${it.item.procedureType.id}" }) { entry ->
+        Box(Modifier.padding(bottom = Dimens.space12)) { card(entry) }
+    }
+}
+
+private fun LazyListScope.rowSection(
+    key: String,
+    title: Int,
+    entries: List<DueEntry>,
+    row: @Composable (DueEntry) -> Unit,
+) {
+    if (entries.isEmpty()) return
+    sectionHeader(key, title) { MaterialTheme.colorScheme.onSurfaceVariant }
+    item(key = "$key-group") {
+        DueRowGroup(rows = entries.map { entry -> { row(entry) } })
+    }
+}
+
+@Composable
+private fun TodayHeader(dog: DogHeader?, today: LocalDate, dates: ShortDateFormatter) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        if (dog != null) {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = dog.name.take(1).uppercase(),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            Spacer(Modifier.width(Dimens.space16))
+            Column(Modifier.weight(1f)) {
+                Text(dog.name, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+                val subtitle = dogSubtitle(dog)
+                if (subtitle.isNotEmpty()) {
+                    Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        } else {
+            Spacer(Modifier.weight(1f))
+        }
+        Text(
+            text = dates.capitalize(dates.weekdayDayMonth(today)),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun dogSubtitle(dog: DogHeader): String {
+    val locale = LocalConfiguration.current.locales[0]
+    val parts = listOfNotNull(
+        dog.breed,
+        dog.ageYears?.let { pluralStringResource(R.plurals.dog_age_years, it, it) }
+            ?: dog.ageMonths?.let { pluralStringResource(R.plurals.dog_age_months, it, it) },
+        dog.weightGrams?.let { stringResource(R.string.weight_kg, String.format(locale, "%.1f", it / 1000.0)) },
+    )
+    return parts.joinToString(stringResource(R.string.list_separator))
+}
+
+/** "нужно было 30 дек · 2 дня назад". */
+@Composable
+private fun overdueSubtitle(entry: DueEntry, today: LocalDate, dates: ShortDateFormatter): String {
+    val daysAgo = -entry.daysUntil!!.toInt()
+    val relative = if (daysAgo == 1) {
+        stringResource(R.string.due_yesterday)
+    } else {
+        pluralStringResource(R.plurals.due_days_ago, daysAgo, daysAgo)
+    }
+    val was = stringResource(R.string.due_was, dates.dayMonth(entry.item.dueDate!!, today))
+    return was + stringResource(R.string.list_separator) + relative
+}
+
+/** "сегодня", "завтра" or "вт, 5 янв · через 4 дня". */
+@Composable
+private fun upcomingSubtitle(entry: DueEntry, dates: ShortDateFormatter): String {
+    val days = entry.daysUntil!!.toInt()
+    return when (days) {
+        0 -> stringResource(R.string.due_today)
+        1 -> stringResource(R.string.due_tomorrow)
+        else -> dates.weekdayDayMonth(entry.item.dueDate!!) +
+            stringResource(R.string.list_separator) +
+            pluralStringResource(R.plurals.due_in_days, days, days)
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFFF5F5F2, heightDp = 800)
+@Composable
+private fun TodayContentPreview() {
+    val today = LocalDate.of(2027, 1, 1)
+    fun item(id: Long, builtIn: BuiltInProcedure, due: LocalDate?) = DueItem(
+        procedureType = ProcedureType(id = id, dogId = 1, builtIn = builtIn, intervalDays = builtIn.defaultIntervalDays),
+        dueDate = due,
+        lastDoneOn = null,
+        isPlanned = false,
+    )
     DogTrackerTheme {
-        TodayScreen()
+        TodayContent(
+            state = TodayUiState(
+                today = today,
+                dog = DogHeader("Арчи", "бордер-колли", ageYears = 3, ageMonths = null, weightGrams = 18_400),
+                sections = DueSections.from(
+                    listOf(
+                        item(1, BuiltInProcedure.FLEA_TICK, LocalDate.of(2026, 12, 30)),
+                        item(2, BuiltInProcedure.DEWORM, LocalDate.of(2027, 1, 5)),
+                        item(3, BuiltInProcedure.BATH, LocalDate.of(2027, 1, 18)),
+                        item(4, BuiltInProcedure.VACCINE, LocalDate.of(2027, 3, 14)),
+                        item(5, BuiltInProcedure.NAILS, null),
+                    ),
+                    today,
+                ),
+            ),
+            snackbarHostState = remember { SnackbarHostState() },
+            onMarkDone = {},
+        )
     }
 }

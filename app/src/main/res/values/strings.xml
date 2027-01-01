@@ -10,4 +10,52 @@
     <string name="dog_title">Собака</string>
 
     <string name="placeholder_empty">Здесь пока пусто</string>
+
+    <string name="list_separator" translatable="false">" · "</string>
+
+    <string name="procedure_flea_tick">Клещи и блохи</string>
+    <string name="procedure_deworm">Глистогонное</string>
+    <string name="procedure_vaccine">Прививка</string>
+    <string name="procedure_nails">Когти</string>
+    <string name="procedure_bath">Купание</string>
+
+    <string name="section_overdue">Просрочено</string>
+    <string name="section_this_week">На этой неделе</string>
+    <string name="section_later">Позже</string>
+    <string name="section_never_done">Ещё не отмечали</string>
+
+    <string name="due_today">сегодня</string>
+    <string name="due_tomorrow">завтра</string>
+    <string name="due_yesterday">вчера</string>
+    <string name="due_was">нужно было %1$s</string>
+    <plurals name="due_days_ago">
+        <item quantity="one">%d день назад</item>
+        <item quantity="few">%d дня назад</item>
+        <item quantity="many">%d дней назад</item>
+        <item quantity="other">%d дня назад</item>
+    </plurals>
+    <plurals name="due_in_days">
+        <item quantity="one">через %d день</item>
+        <item quantity="few">через %d дня</item>
+        <item quantity="many">через %d дней</item>
+        <item quantity="other">через %d дня</item>
+    </plurals>
+
+    <string name="mark_done">Отметить: %1$s</string>
+    <string name="undo_recorded_today">Записал: %1$s, сегодня</string>
+    <string name="undo_action">Отменить</string>
+
+    <plurals name="dog_age_years">
+        <item quantity="one">%d\u00A0год</item>
+        <item quantity="few">%d\u00A0года</item>
+        <item quantity="many">%d\u00A0лет</item>
+        <item quantity="other">%d\u00A0года</item>
+    </plurals>
+    <plurals name="dog_age_months">
+        <item quantity="one">%d\u00A0месяц</item>
+        <item quantity="few">%d\u00A0месяца</item>
+        <item quantity="many">%d\u00A0месяцев</item>
+        <item quantity="other">%d\u00A0месяца</item>
+    </plurals>
+    <string name="weight_kg">%1$s\u00A0кг</string>
 </resources>

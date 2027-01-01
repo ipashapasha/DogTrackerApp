@@ -1,0 +1,157 @@
+package com.example.dogtracker.ui.today
+
+import com.example.dogtracker.data.db.BuiltInProcedure
+import com.example.dogtracker.data.db.Event
+import com.example.dogtracker.data.db.EventKind
+import com.example.dogtracker.data.db.EventSource
+import com.example.dogtracker.data.db.ProcedureType
+import com.example.dogtracker.data.repo.DogRepository
+import com.example.dogtracker.data.repo.EventRepository
+import com.example.dogtracker.data.repo.ScheduleRepository
+import com.example.dogtracker.testing.FakeDaos
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Test
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class TodayViewModelTest {
+    private val today = LocalDate.of(2027, 1, 1)
+    private val now = Instant.parse("2027-01-01T10:00:00Z")
+
+    private val fleaTick = ProcedureType(id = 1, dogId = 1, builtIn = BuiltInProcedure.FLEA_TICK, intervalDays = 30)
+    private val deworm = ProcedureType(id = 2, dogId = 1, builtIn = BuiltInProcedure.DEWORM, intervalDays = 90)
+    private val bath = ProcedureType(id = 3, dogId = 1, builtIn = BuiltInProcedure.BATH, intervalDays = 21)
+    private val vaccine = ProcedureType(id = 4, dogId = 1, builtIn = BuiltInProcedure.VACCINE, intervalDays = 365)
+
+    private val daos = FakeDaos()
+    private lateinit var viewModel: TodayViewModel
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(StandardTestDispatcher())
+        daos.types.value = listOf(fleaTick, deworm, bath, vaccine)
+        daos.events.value = listOf(
+            procedureEvent(id = 10, fleaTick, "2026-11-30T10:00:00Z"), // due 2026-12-30: overdue
+            procedureEvent(id = 11, deworm, "2026-10-07T10:00:00Z"), // due 2027-01-05: this week
+            procedureEvent(id = 12, vaccine, "2026-03-14T10:00:00Z"), // due 2027-03-14: later
+        )
+        val dogs = DogRepository(daos.dogDao)
+        viewModel = TodayViewModel(
+            dogRepository = dogs,
+            eventRepository = EventRepository(dogs, daos.eventDao) { now },
+            scheduleRepository = ScheduleRepository(dogs, daos.procedureTypeDao, daos.eventDao, daos.planDao) { ZoneOffset.UTC },
+            currentDate = flowOf(today),
+        )
+    }
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    @Test
+    fun `items are grouped into sections`() = runTest {
+        collectState()
+        val sections = state().sections
+
+        assertEquals(listOf(fleaTick.id), sections.overdue.ids())
+        assertEquals(listOf(deworm.id), sections.thisWeek.ids())
+        assertEquals(listOf(vaccine.id), sections.later.ids())
+        assertEquals(listOf(bath.id), sections.neverDone.ids())
+        assertEquals(-2L, sections.overdue.single().daysUntil)
+    }
+
+    @Test
+    fun `unnamed dog has no header`() = runTest {
+        collectState()
+        assertNull(state().dog)
+    }
+
+    @Test
+    fun `marking done records a tap event and offers undo`() = runTest {
+        collectState()
+
+        viewModel.markDone(bath)
+        advanceUntilIdle()
+
+        val event = daos.events.value.single { it.procedureTypeId == bath.id }
+        assertEquals(EventSource.TAP, event.source)
+        assertEquals(now, event.at)
+        assertEquals(DoneMessage(event.id, bath), state().undo)
+        // Next bath is due in 21 days (22 Jan), so it moves from "never done" to "later", before the vaccine (14 Mar).
+        assertEquals(listOf(bath.id, vaccine.id), state().sections.later.ids())
+        assertEquals(emptyList<Long>(), state().sections.neverDone.ids())
+    }
+
+    @Test
+    fun `undo deletes the event and clears the message`() = runTest {
+        collectState()
+        viewModel.markDone(bath)
+        advanceUntilIdle()
+        val message = state().undo!!
+
+        viewModel.undo(message)
+        advanceUntilIdle()
+
+        assertNull(daos.events.value.find { it.id == message.eventId })
+        assertNull(state().undo)
+        assertEquals(listOf(bath.id), state().sections.neverDone.ids())
+    }
+
+    @Test
+    fun `dismissing undo keeps the event`() = runTest {
+        collectState()
+        viewModel.markDone(bath)
+        advanceUntilIdle()
+        val message = state().undo!!
+
+        viewModel.undoDismissed(message)
+        advanceUntilIdle()
+
+        assertEquals(message.eventId, daos.events.value.single { it.procedureTypeId == bath.id }.id)
+        assertNull(state().undo)
+    }
+
+    @Test
+    fun `double tap records only once`() = runTest {
+        collectState()
+
+        viewModel.markDone(bath)
+        viewModel.markDone(bath)
+        advanceUntilIdle()
+
+        assertEquals(1, daos.events.value.count { it.procedureTypeId == bath.id })
+    }
+
+    private fun TestScope.collectState() {
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        advanceUntilIdle()
+    }
+
+    private fun state(): TodayUiState = checkNotNull(viewModel.uiState.value)
+
+    private fun List<DueEntry>.ids() = map { it.item.procedureType.id }
+
+    private fun procedureEvent(id: Long, type: ProcedureType, at: String) = Event(
+        id = id,
+        dogId = 1,
+        kind = EventKind.PROCEDURE,
+        procedureTypeId = type.id,
+        at = Instant.parse(at),
+        source = EventSource.TAP,
+        createdAt = Instant.parse(at),
+    )
+}

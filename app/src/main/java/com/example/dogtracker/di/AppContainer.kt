@@ -5,7 +5,10 @@ import com.example.dogtracker.data.db.AppDatabase
 import com.example.dogtracker.data.repo.DogRepository
 import com.example.dogtracker.data.repo.EventRepository
 import com.example.dogtracker.data.repo.ScheduleRepository
+import com.example.dogtracker.data.repo.dateTicker
+import kotlinx.coroutines.flow.Flow
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 
 /** Hand-written dependency container (no Hilt in the MVP). One instance lives in the Application. */
@@ -13,6 +16,9 @@ class AppContainer(context: Context) {
     // Read on every call so a time zone change takes effect without restarting the app.
     private val now: () -> Instant = Instant::now
     private val zone: () -> ZoneId = ZoneId::systemDefault
+
+    /** Today's local date, re-emitted after midnight. */
+    val currentDate: Flow<LocalDate> = dateTicker(now, zone)
 
     val database: AppDatabase = AppDatabase.build(context)
 
