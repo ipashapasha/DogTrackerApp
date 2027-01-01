@@ -30,4 +30,22 @@ class MigrationTest {
             }
         }
     }
+
+    @Test
+    fun migrate2To3GivesBuiltInsTheirCategoryAndCustomOnesCare() {
+        helper.createDatabase(dbName, 2).use { db ->
+            db.execSQL("INSERT INTO dogs (id, name, birthDayKnown) VALUES (1, 'Арчи', 1)")
+            db.execSQL("INSERT INTO procedure_types (id, dogId, builtIn, intervalDays, keywords) VALUES (1, 1, 'FLEA_TICK', 30, '[]')")
+            db.execSQL("INSERT INTO procedure_types (id, dogId, builtIn, intervalDays, keywords) VALUES (2, 1, 'VACCINE', 365, '[]')")
+            db.execSQL("INSERT INTO procedure_types (id, dogId, builtIn, intervalDays, keywords) VALUES (3, 1, 'BATH', 21, '[]')")
+            db.execSQL("INSERT INTO procedure_types (id, dogId, name, intervalDays, keywords) VALUES (4, 1, 'Уши', 14, '[]')")
+        }
+
+        helper.runMigrationsAndValidate(dbName, 3, true, MIGRATION_2_3).use { db ->
+            db.query("SELECT category FROM procedure_types ORDER BY id").use { cursor ->
+                val categories = buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }
+                assertEquals(listOf("MEDS", "VET", "CARE", "CARE"), categories)
+            }
+        }
+    }
 }

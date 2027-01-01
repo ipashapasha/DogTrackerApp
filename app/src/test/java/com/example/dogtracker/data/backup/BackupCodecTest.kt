@@ -3,6 +3,7 @@ package com.example.dogtracker.data.backup
 import com.example.dogtracker.data.backup.BackupCodec.toDto
 import com.example.dogtracker.data.backup.BackupCodec.toEntity
 import com.example.dogtracker.data.db.BuiltInProcedure
+import com.example.dogtracker.data.db.CareCategory
 import com.example.dogtracker.data.db.Dog
 import com.example.dogtracker.data.db.Event
 import com.example.dogtracker.data.db.EventKind
@@ -19,7 +20,9 @@ import java.time.LocalDate
 
 class BackupCodecTest {
     private val dog = Dog(id = 1, name = "Арчи", breed = "бордер-колли", birthDate = LocalDate.of(2023, 3, 1), photoUri = "dog-1.jpg", birthDayKnown = false)
-    private val custom = ProcedureType(id = 7, dogId = 1, name = "Чистка ушей", intervalDays = 14, keywords = listOf("чистка", "ушей"))
+    private val custom = ProcedureType(
+        id = 7, dogId = 1, name = "Чистка ушей", intervalDays = 14, keywords = listOf("чистка", "ушей"), category = CareCategory.VET,
+    )
     private val bath = ProcedureType(id = 5, dogId = 1, builtIn = BuiltInProcedure.BATH, intervalDays = 21, lastReminderAt = Instant.EPOCH)
     private val weight = Event(
         id = 3, dogId = 1, kind = EventKind.WEIGHT, at = Instant.parse("2026-12-31T20:00:00Z"), weightGrams = 18_597,
@@ -56,6 +59,14 @@ class BackupCodecTest {
         assertTrue(text.contains("\"version\": 1"))
         assertTrue(text.contains("\"dueDate\": \"2027-03-14\""))
         assertFalse(text.contains("lastReminderAt"))
+    }
+
+    @Test
+    fun `files from before categories get the built-in's category or care`() {
+        val old = Regex(""",\s*"category": "[A-Z]+"""").replace(BackupCodec.encode(file()), "")
+        val types = BackupCodec.decode(old).procedureTypes.map { it.toEntity() }
+        assertEquals(listOf(CareCategory.CARE, CareCategory.CARE), types.map { it.category })
+        assertEquals(CareCategory.MEDS, ProcedureTypeDto(1, 1, "DEWORM", null, 90).toEntity().category)
     }
 
     @Test

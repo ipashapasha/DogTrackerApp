@@ -4,6 +4,7 @@ import com.example.dogtracker.data.PhotoFiles
 import com.example.dogtracker.data.backup.BackupFormatException
 import com.example.dogtracker.data.backup.Backups
 import com.example.dogtracker.data.db.BuiltInProcedure
+import com.example.dogtracker.data.db.CareCategory
 import com.example.dogtracker.data.db.Dog
 import com.example.dogtracker.data.db.Event
 import com.example.dogtracker.data.db.EventKind
@@ -142,7 +143,7 @@ class DogViewModelTest {
         advanceUntilIdle()
 
         viewModel.updateProcedure(state().procedures.single(), 14, name = "ignored for built-ins")
-        viewModel.addProcedure("Чистка ушей", 30)
+        viewModel.addProcedure("Чистка ушей", 30, CareCategory.VET)
         advanceUntilIdle()
 
         val (bath, ears) = daos.types.value
@@ -150,6 +151,8 @@ class DogViewModelTest {
         assertEquals(null, bath.name)
         assertEquals("Чистка ушей", ears.name)
         assertEquals(listOf("чистка", "ушей"), ears.keywords)
+        assertEquals(CareCategory.VET, ears.category)
+        assertEquals(CareCategory.CARE, bath.category)
 
         viewModel.updateProcedure(ears, 45, name = "Уши")
         advanceUntilIdle()

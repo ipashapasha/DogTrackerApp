@@ -97,18 +97,34 @@ data class ExtendedColors(
     val positiveContainer: Color,
     /** Positive color on inverse surfaces (e.g. the dark undo snackbar in light theme). */
     val inversePositive: Color,
+    val categoryMeds: Color,
+    val categoryCare: Color,
+    val categoryVet: Color,
+    val categoryWeight: Color,
+    /** Background of a segmented toggle (the calendar's week/month switch). */
+    val segmentedTrack: Color,
 )
 
 private val LightExtendedColors = ExtendedColors(
     positive = PositiveLight,
     positiveContainer = PositiveContainerLight,
     inversePositive = PositiveDark,
+    categoryMeds = CategoryMedsLight,
+    categoryCare = CategoryCareLight,
+    categoryVet = CategoryVetLight,
+    categoryWeight = CategoryWeightLight,
+    segmentedTrack = SegmentedTrackLight,
 )
 
 private val DarkExtendedColors = ExtendedColors(
     positive = PositiveDark,
     positiveContainer = PositiveContainerDark,
     inversePositive = PositiveLight,
+    categoryMeds = CategoryMedsDark,
+    categoryCare = CategoryCareDark,
+    categoryVet = CategoryVetDark,
+    categoryWeight = CategoryWeightDark,
+    segmentedTrack = SurfaceVariantDark,
 )
 
 private val LocalExtendedColors = staticCompositionLocalOf { LightExtendedColors }

@@ -1,6 +1,7 @@
 package com.example.dogtracker.data.backup
 
 import com.example.dogtracker.data.db.BuiltInProcedure
+import com.example.dogtracker.data.db.CareCategory
 import com.example.dogtracker.data.db.Dog
 import com.example.dogtracker.data.db.Event
 import com.example.dogtracker.data.db.EventKind
@@ -57,6 +58,8 @@ data class ProcedureTypeDto(
     val name: String? = null,
     val intervalDays: Int,
     val keywords: List<String> = emptyList(),
+    /** Added after version 1 files were first written; missing means the built-in's own or CARE. */
+    val category: String? = null,
 )
 
 @Serializable
@@ -114,9 +117,19 @@ object BackupCodec {
     fun DogDto.toEntity(photo: String?) = Dog(id, name, breed, birthDate?.let(LocalDate::parse), photo, birthDayKnown)
 
     // lastReminderAt isn't data the user made; after a restore the daily check starts fresh.
-    fun ProcedureType.toDto() = ProcedureTypeDto(id, dogId, builtIn?.name, name, intervalDays, keywords)
-    fun ProcedureTypeDto.toEntity() =
-        ProcedureType(id, dogId, builtIn?.let(BuiltInProcedure::valueOf), name, intervalDays, keywords)
+    fun ProcedureType.toDto() = ProcedureTypeDto(id, dogId, builtIn?.name, name, intervalDays, keywords, category.name)
+    fun ProcedureTypeDto.toEntity(): ProcedureType {
+        val builtIn = builtIn?.let(BuiltInProcedure::valueOf)
+        return ProcedureType(
+            id = id,
+            dogId = dogId,
+            builtIn = builtIn,
+            name = name,
+            intervalDays = intervalDays,
+            keywords = keywords,
+            category = category?.let(CareCategory::valueOf) ?: builtIn?.category ?: CareCategory.CARE,
+        )
+    }
 
     fun Event.toDto() = EventDto(
         id, dogId, kind.name, procedureTypeId, at.toEpochMilli(), weightGrams, rawValue, drug, note,

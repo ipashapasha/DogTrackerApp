@@ -69,6 +69,10 @@ interface EventDao {
     @Query("SELECT * FROM events WHERE dogId = :dogId AND kind = 'WEIGHT' AND weightGrams IS NOT NULL ORDER BY at, id")
     fun observeWeights(dogId: Long): Flow<List<Event>>
 
+    /** Records from [from] (inclusive) to [until] (exclusive), for the calendar. */
+    @Query("SELECT * FROM events WHERE dogId = :dogId AND at >= :from AND at < :until ORDER BY at, id")
+    fun observeBetween(dogId: Long, from: Instant, until: Instant): Flow<List<Event>>
+
     @Query("SELECT * FROM events WHERE dogId = :dogId ORDER BY at DESC, id DESC")
     fun observeAll(dogId: Long): Flow<List<Event>>
 

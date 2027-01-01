@@ -45,3 +45,14 @@ val OutlineVariantDark = Color(0xFF2E3137)
 // Not in the handoff: border of round check buttons (screen 1).
 val OutlineLight = Color(0xFFD3D3CD)
 val OutlineDark = Color(0xFF4A4E55)
+
+// Today calendar: a color per care category (docs/calendar.md), and the week/month toggle's track.
+val CategoryMedsLight = Color(0xFF3451D1)
+val CategoryMedsDark = Color(0xFF8FA2FF)
+val CategoryCareLight = Color(0xFF1F7A6D)
+val CategoryCareDark = Color(0xFF5CC2B1)
+val CategoryVetLight = Color(0xFFB7791F)
+val CategoryVetDark = Color(0xFFE3B25A)
+val CategoryWeightLight = Color(0xFF7A4FC4)
+val CategoryWeightDark = Color(0xFFB79BF0)
+val SegmentedTrackLight = Color(0xFFF0F0EB)

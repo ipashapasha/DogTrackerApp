@@ -62,6 +62,10 @@ class FakeDaos {
                 .sortedWith(compareBy<Event> { it.at }.thenBy { it.id })
         }
 
+        override fun observeBetween(dogId: Long, from: Instant, until: Instant): Flow<List<Event>> = events.map { list ->
+            list.filter { it.dogId == dogId && it.at >= from && it.at < until }.sortedWith(compareBy<Event> { it.at }.thenBy { it.id })
+        }
+
         override fun observeAll(dogId: Long): Flow<List<Event>> = events.map { list ->
             list.filter { it.dogId == dogId }.sortedWith(compareByDescending<Event> { it.at }.thenByDescending { it.id })
         }

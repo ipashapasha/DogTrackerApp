@@ -56,9 +56,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.dogtracker.DogTrackerApplication
 import com.example.dogtracker.R
+import com.example.dogtracker.data.db.CareCategory
 import com.example.dogtracker.data.db.Dog
 import com.example.dogtracker.data.db.ProcedureType
 import com.example.dogtracker.ui.components.DogAvatar
+import com.example.dogtracker.ui.components.categoryName
 import com.example.dogtracker.ui.components.intervalText
 import com.example.dogtracker.ui.components.procedureName
 import com.example.dogtracker.ui.theme.DogShapes
@@ -146,8 +148,13 @@ private const val MAX_INTERVAL_DAYS = 3 * 365
 /** Edits a procedure's interval (and a custom one's name), or creates a new procedure when [type] is null. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun ProcedureSheet(type: ProcedureType?, onSave: (name: String?, intervalDays: Int) -> Unit, onDismiss: () -> Unit) {
+fun ProcedureSheet(
+    type: ProcedureType?,
+    onSave: (name: String?, intervalDays: Int, category: CareCategory) -> Unit,
+    onDismiss: () -> Unit,
+) {
     var name by rememberSaveable { mutableStateOf(type?.name.orEmpty()) }
+    var category by rememberSaveable { mutableStateOf(type?.category ?: CareCategory.CARE) }
     var days by rememberSaveable { mutableStateOf((type?.intervalDays ?: 30).toString()) }
     val intervalDays = days.toIntOrNull()?.takeIf { it in 1..MAX_INTERVAL_DAYS }
     val editableName = type == null || type.builtIn == null
@@ -181,6 +188,26 @@ fun ProcedureSheet(type: ProcedureType?, onSave: (name: String?, intervalDays: I
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(Dimens.space16))
+                // Built-ins keep their category; the user's own procedures pick one for the calendar color.
+                Text(
+                    text = stringResource(R.string.procedure_category_title),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(Dimens.space8))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.space8),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.space8),
+                ) {
+                    ProcedureCategories.forEach { option ->
+                        SelectChip(
+                            text = stringResource(categoryName(option)),
+                            selected = category == option,
+                            onClick = { category = option },
+                        )
+                    }
+                }
+                Spacer(Modifier.height(Dimens.space16))
             }
             Text(
                 text = stringResource(R.string.interval_title),
@@ -193,19 +220,7 @@ fun ProcedureSheet(type: ProcedureType?, onSave: (name: String?, intervalDays: I
                 verticalArrangement = Arrangement.spacedBy(Dimens.space8),
             ) {
                 IntervalPresets.forEach { preset ->
-                    val selected = intervalDays == preset
-                    Surface(
-                        selected = selected,
-                        onClick = { days = preset.toString() },
-                        shape = DogShapes.chip,
-                        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant),
-                        modifier = Modifier.heightIn(min = Dimens.minTouchTarget),
-                    ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = Dimens.space12)) {
-                            Text(intervalText(preset), style = MaterialTheme.typography.bodyLarge)
-                        }
-                    }
+                    SelectChip(text = intervalText(preset), selected = intervalDays == preset, onClick = { days = preset.toString() })
                 }
             }
             Spacer(Modifier.height(Dimens.space16))
@@ -223,9 +238,27 @@ fun ProcedureSheet(type: ProcedureType?, onSave: (name: String?, intervalDays: I
             SheetActions(
                 confirm = stringResource(if (type == null) R.string.procedure_add_action else R.string.history_save),
                 enabled = intervalDays != null && (!editableName || name.isNotBlank()),
-                onConfirm = { close { onSave(name.takeIf { editableName }, intervalDays!!) } },
+                onConfirm = { close { onSave(name.takeIf { editableName }, intervalDays!!, category) } },
                 onCancel = { close(onDismiss) },
             )
+        }
+    }
+}
+
+private val ProcedureCategories = listOf(CareCategory.MEDS, CareCategory.CARE, CareCategory.VET)
+
+@Composable
+private fun SelectChip(text: String, selected: Boolean, onClick: () -> Unit) {
+    Surface(
+        selected = selected,
+        onClick = onClick,
+        shape = DogShapes.chip,
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant),
+        modifier = Modifier.heightIn(min = Dimens.minTouchTarget),
+    ) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = Dimens.space12)) {
+            Text(text, style = MaterialTheme.typography.bodyLarge)
         }
     }
 }

@@ -24,13 +24,28 @@ data class Dog(
     val birthDayKnown: Boolean = true,
 )
 
+/** What kind of care a record is; it picks the color of its mark in the Today calendar. */
+enum class CareCategory {
+    /** Medications: flea and tick, deworming. */
+    MEDS,
+
+    /** Grooming and the like: nails, bath, and by default the user's own procedures. */
+    CARE,
+
+    /** Vet visits: vaccinations. */
+    VET,
+
+    /** Weight records; not a procedure category. */
+    WEIGHT,
+}
+
 /** Procedures that ship with the app. Display names come from string resources by key. */
-enum class BuiltInProcedure(val defaultIntervalDays: Int) {
-    FLEA_TICK(30),
-    DEWORM(90),
-    VACCINE(365),
-    NAILS(28),
-    BATH(21),
+enum class BuiltInProcedure(val defaultIntervalDays: Int, val category: CareCategory) {
+    FLEA_TICK(30, CareCategory.MEDS),
+    DEWORM(90, CareCategory.MEDS),
+    VACCINE(365, CareCategory.VET),
+    NAILS(28, CareCategory.CARE),
+    BATH(21, CareCategory.CARE),
 }
 
 @Entity(
@@ -51,6 +66,8 @@ data class ProcedureType(
     /** Extra words the voice parser should recognize for this procedure. */
     val keywords: List<String> = emptyList(),
     val lastReminderAt: Instant? = null,
+    @ColumnInfo(defaultValue = "CARE")
+    val category: CareCategory = builtIn?.category ?: CareCategory.CARE,
 )
 
 enum class EventKind { PROCEDURE, WEIGHT, NOTE }

@@ -13,7 +13,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 // From version 2 on: explicit migrations only, never fallbackToDestructiveMigration.
 @Database(
     entities = [Dog::class, ProcedureType::class, Event::class, Plan::class],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -27,7 +27,7 @@ abstract class AppDatabase : RoomDatabase() {
     companion object {
         private const val NAME = "dog_tracker.db"
 
-        val MIGRATIONS = arrayOf(MIGRATION_1_2)
+        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
 
         fun build(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, NAME)
@@ -49,6 +49,19 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
+/** v3: a care category per procedure, for the calendar colors. Built-ins get theirs, custom ones CARE. */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE procedure_types ADD COLUMN category TEXT NOT NULL DEFAULT 'CARE'")
+        BuiltInProcedure.entries.forEach { procedure ->
+            db.execSQL(
+                "UPDATE procedure_types SET category = ? WHERE builtIn = ?",
+                arrayOf(procedure.category.name, procedure.name),
+            )
+        }
+    }
+}
+
 /**
  * Creates the single (still unnamed) dog and the built-in procedures when the database
  * is first created. Written as raw inserts because DAOs aren't available yet at this point.
@@ -64,6 +77,7 @@ private object SeedCallback : RoomDatabase.Callback() {
                 put("builtIn", procedure.name)
                 put("intervalDays", procedure.defaultIntervalDays)
                 put("keywords", "[]")
+                put("category", procedure.category.name)
             })
         }
     }

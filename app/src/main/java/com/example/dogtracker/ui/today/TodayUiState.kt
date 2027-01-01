@@ -59,6 +59,8 @@ data class DueSections(
 ) {
     val isEmpty get() = overdue.isEmpty() && thisWeek.isEmpty() && later.isEmpty() && neverDone.isEmpty()
 
+    val all: List<DueEntry> get() = overdue + thisWeek + later + neverDone
+
     companion object {
         /** "This week" is the next 7 days (today included), not the calendar week. */
         const val THIS_WEEK_DAYS = 7

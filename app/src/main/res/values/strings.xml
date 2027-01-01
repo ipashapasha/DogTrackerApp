@@ -269,4 +269,24 @@
     <string name="quoted">«%1$s»</string>
     <string name="with_chevron" translatable="false">%1$s ›</string>
     <string name="date_time_separator" translatable="false">", "</string>
+    <string name="procedure_category_title">Категория</string>
+    <string name="category_meds">Лекарства</string>
+    <string name="category_care">Уход</string>
+    <string name="category_vet">Врач</string>
+    <string name="category_weight">Вес</string>
+    <string name="calendar_week">Неделя</string>
+    <string name="calendar_month">Месяц</string>
+    <string name="calendar_previous_week">Предыдущая неделя</string>
+    <string name="calendar_next_week">Следующая неделя</string>
+    <string name="calendar_previous_month">Предыдущий месяц</string>
+    <string name="calendar_next_month">Следующий месяц</string>
+    <string name="calendar_back_to_today">Вернуться к сегодняшнему дню</string>
+    <string name="calendar_status_done">сделано</string>
+    <string name="calendar_status_planned">запланировано</string>
+    <string name="calendar_status_overdue">просрочено</string>
+    <string name="calendar_mark">%1$s, %2$s</string>
+    <string name="calendar_day_marks">%1$s: %2$s</string>
+    <string name="calendar_today">%1$s, сегодня</string>
+    <string name="calendar_marks_separator" translatable="false">"; "</string>
+    <string name="calendar_overdue_symbol" translatable="false">⚠️</string>
 </resources>

@@ -13,12 +13,17 @@ import com.example.dogtracker.data.repo.DogRepository
 import com.example.dogtracker.data.repo.EventRepository
 import com.example.dogtracker.data.repo.ScheduleRepository
 import com.example.dogtracker.data.settings.SettingsRepository
+import com.example.dogtracker.domain.calendar.CalendarPeriod
+import com.example.dogtracker.domain.calendar.DayMark
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -27,7 +32,7 @@ import java.time.LocalDate
 class TodayViewModel(
     dogRepository: DogRepository,
     private val eventRepository: EventRepository,
-    scheduleRepository: ScheduleRepository,
+    private val scheduleRepository: ScheduleRepository,
     private val settingsRepository: SettingsRepository,
     currentDate: Flow<LocalDate>,
     /** Removes a reminder notification that's still showing for a procedure just marked done. */
@@ -35,6 +40,7 @@ class TodayViewModel(
 ) : ViewModel() {
 
     private val undo = MutableStateFlow<DoneMessage?>(null)
+    private val calendarPeriod = MutableStateFlow<CalendarPeriod?>(null)
     private val requestNotificationPermission = MutableStateFlow(false)
 
     /** Procedure types being saved right now, so a double tap doesn't record twice. */
@@ -63,6 +69,18 @@ class TodayViewModel(
             notificationPermissionAsked = prompts.notificationPermissionAsked,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Marks for the calendar's current period; updates when records, due dates or the day change. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val calendarMarks: StateFlow<Map<LocalDate, List<DayMark>>> =
+        combine(calendarPeriod.filterNotNull(), currentDate, ::Pair)
+            .flatMapLatest { (period, today) -> scheduleRepository.observeDayMarks(period, today) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    /** The screen keeps the period (it survives rotation there) and tells the ViewModel what it shows. */
+    fun showCalendarPeriod(period: CalendarPeriod) {
+        calendarPeriod.value = period
+    }
 
     fun markDone(type: ProcedureType) {
         // The button only exists once state is loaded.

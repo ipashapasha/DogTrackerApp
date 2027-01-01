@@ -10,6 +10,7 @@ import com.example.dogtracker.DogTrackerApplication
 import com.example.dogtracker.data.PhotoFiles
 import com.example.dogtracker.data.backup.BackupFormatException
 import com.example.dogtracker.data.backup.Backups
+import com.example.dogtracker.data.db.CareCategory
 import com.example.dogtracker.data.db.Dog
 import com.example.dogtracker.data.db.ProcedureType
 import com.example.dogtracker.data.repo.DogRepository
@@ -124,8 +125,8 @@ class DogViewModel(
         }
     }
 
-    /** New interval, and for a custom procedure a new name (its voice keywords follow the name). */
-    fun updateProcedure(type: ProcedureType, intervalDays: Int, name: String?) {
+    /** New interval, and for a custom procedure a new name (its voice keywords follow the name) and category. */
+    fun updateProcedure(type: ProcedureType, intervalDays: Int, name: String?, category: CareCategory? = null) {
         val newName = name?.trim()?.takeIf { it.isNotEmpty() && type.builtIn == null }
         viewModelScope.launch {
             scheduleRepository.updateProcedure(
@@ -133,14 +134,15 @@ class DogViewModel(
                     intervalDays = intervalDays,
                     name = newName ?: type.name,
                     keywords = newName?.let(ScheduleRepository::keywordsFor) ?: type.keywords,
+                    category = category?.takeIf { type.builtIn == null } ?: type.category,
                 )
             )
         }
     }
 
-    fun addProcedure(name: String, intervalDays: Int) {
+    fun addProcedure(name: String, intervalDays: Int, category: CareCategory = CareCategory.CARE) {
         if (name.isBlank()) return
-        viewModelScope.launch { scheduleRepository.addCustomProcedure(name, intervalDays) }
+        viewModelScope.launch { scheduleRepository.addCustomProcedure(name, intervalDays, category) }
     }
 
     fun exportBackup(uri: String) = runBackup(DogNotice.EXPORTED) { backups.export(uri) }

@@ -148,8 +148,8 @@ fun DogScreen(
     current.procedures.firstOrNull { it.id == editingProcedureId }?.let { type ->
         ProcedureSheet(
             type = type,
-            onSave = { name, days ->
-                viewModel.updateProcedure(type, days, name)
+            onSave = { name, days, category ->
+                viewModel.updateProcedure(type, days, name, category)
                 editingProcedureId = null
             },
             onDismiss = { editingProcedureId = null },
@@ -158,8 +158,8 @@ fun DogScreen(
     if (addingProcedure) {
         ProcedureSheet(
             type = null,
-            onSave = { name, days ->
-                viewModel.addProcedure(name.orEmpty(), days)
+            onSave = { name, days, category ->
+                viewModel.addProcedure(name.orEmpty(), days, category)
                 addingProcedure = false
             },
             onDismiss = { addingProcedure = false },

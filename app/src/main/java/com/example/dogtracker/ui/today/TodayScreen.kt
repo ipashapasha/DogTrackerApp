@@ -9,6 +9,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -29,12 +30,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -51,6 +55,9 @@ import com.example.dogtracker.R
 import com.example.dogtracker.data.db.BuiltInProcedure
 import com.example.dogtracker.data.db.ProcedureType
 import com.example.dogtracker.data.repo.DueItem
+import com.example.dogtracker.domain.calendar.CalendarPeriod
+import com.example.dogtracker.domain.calendar.CalendarView
+import com.example.dogtracker.domain.calendar.DayMark
 import com.example.dogtracker.reminders.hasNotificationPermission
 import com.example.dogtracker.reminders.notificationsAllowed
 import com.example.dogtracker.ui.components.DogAvatar
@@ -60,12 +67,12 @@ import com.example.dogtracker.ui.components.DueRowGroup
 import com.example.dogtracker.ui.components.NotificationsOffBanner
 import com.example.dogtracker.ui.components.SectionHeader
 import com.example.dogtracker.ui.components.ShortDateFormatter
+import com.example.dogtracker.ui.components.UndoSnackbarEffect
 import com.example.dogtracker.ui.components.procedureIcon
 import com.example.dogtracker.ui.components.procedureName
 import com.example.dogtracker.ui.components.rememberShortDateFormatter
-import com.example.dogtracker.ui.components.UndoSnackbarEffect
-import com.example.dogtracker.ui.theme.DogTrackerTheme
 import com.example.dogtracker.ui.theme.Dimens
+import com.example.dogtracker.ui.theme.DogTrackerTheme
 import java.time.LocalDate
 
 @Composable
@@ -87,7 +94,14 @@ fun TodayScreen(
         viewModel.onNotificationPermissionHandled()
     }
 
+    val calendarMarks by viewModel.calendarMarks.collectAsStateWithLifecycle()
+    // The calendar's view and period live here, so they survive rotation (docs/calendar.md).
+    var calendarView by rememberSaveable { mutableStateOf(CalendarView.WEEK) }
+    var calendarAnchor by rememberSaveable { mutableStateOf<Long?>(null) }
+
     state?.let { current ->
+        val calendarPeriod = CalendarPeriod.of(calendarView, calendarAnchor?.let(LocalDate::ofEpochDay) ?: current.today)
+        LaunchedEffect(calendarPeriod) { viewModel.showCalendarPeriod(calendarPeriod) }
         LaunchedEffect(current.requestNotificationPermission) {
             if (!current.requestNotificationPermission) return@LaunchedEffect
             if (hasNotificationPermission(context)) {
@@ -99,6 +113,12 @@ fun TodayScreen(
         TodayContent(
             state = current,
             onMarkDone = viewModel::markDone,
+            calendarPeriod = calendarPeriod,
+            calendarMarks = calendarMarks,
+            onCalendarPeriodChange = { period ->
+                calendarView = period.view
+                calendarAnchor = period.anchor.toEpochDay()
+            },
             modifier = modifier,
             contentPadding = contentPadding,
             // Only after we've asked: before that, a banner would nag about something never offered.
@@ -143,6 +163,10 @@ fun TodayContent(
     state: TodayUiState,
     onMarkDone: (ProcedureType) -> Unit,
     modifier: Modifier = Modifier,
+    /** Null hides the calendar (previews of the list alone). */
+    calendarPeriod: CalendarPeriod? = null,
+    calendarMarks: Map<LocalDate, List<DayMark>> = emptyMap(),
+    onCalendarPeriodChange: (CalendarPeriod) -> Unit = {},
     /** Space taken by the floating navigation bar; content scrolls under it. */
     contentPadding: PaddingValues = PaddingValues(),
     showNotificationsOff: Boolean = false,
@@ -150,8 +174,13 @@ fun TodayContent(
 ) {
     val dates = rememberShortDateFormatter()
     val bottomInset = contentPadding.calculateBottomPadding()
+    val names = state.sections.all.associate { it.item.procedureType.id to procedureName(it.item.procedureType) }
+    var calendarHeight by remember { mutableIntStateOf(0) }
 
-    Box(modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        // The calendar stays pinned while the list scrolls, unless it would take more than half the
+        // screen (month view on a small phone, large fonts): then it scrolls away with the list.
+        val pinCalendar = calendarHeight <= constraints.maxHeight / 2
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
@@ -170,6 +199,26 @@ fun TodayContent(
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.semantics { heading() },
                 )
+            }
+            if (calendarPeriod != null) {
+                val calendar: @Composable () -> Unit = {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.background)
+                            .padding(top = Dimens.space16, bottom = Dimens.space8)
+                            .onSizeChanged { calendarHeight = it.height },
+                    ) {
+                        TodayCalendar(
+                            period = calendarPeriod,
+                            today = state.today,
+                            marks = calendarMarks,
+                            names = names,
+                            onPeriodChange = onCalendarPeriodChange,
+                        )
+                    }
+                }
+                if (pinCalendar) stickyHeader(key = "calendar") { calendar() } else item(key = "calendar") { calendar() }
             }
             if (showNotificationsOff) {
                 item(key = "notifications-off") {

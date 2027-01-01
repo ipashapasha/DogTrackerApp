@@ -1,6 +1,7 @@
 package com.example.dogtracker.ui.today
 
 import com.example.dogtracker.data.db.BuiltInProcedure
+import com.example.dogtracker.data.db.CareCategory
 import com.example.dogtracker.data.db.Event
 import com.example.dogtracker.data.db.EventKind
 import com.example.dogtracker.data.db.EventSource
@@ -8,6 +9,11 @@ import com.example.dogtracker.data.db.ProcedureType
 import com.example.dogtracker.data.repo.DogRepository
 import com.example.dogtracker.data.repo.EventRepository
 import com.example.dogtracker.data.repo.ScheduleRepository
+import com.example.dogtracker.domain.calendar.CalendarPeriod
+import com.example.dogtracker.domain.calendar.CalendarView
+import com.example.dogtracker.domain.calendar.DayMark
+import com.example.dogtracker.domain.calendar.MarkStatus
+import com.example.dogtracker.domain.calendar.shift
 import com.example.dogtracker.testing.FakeDaos
 import com.example.dogtracker.testing.FakeSettingsRepository
 import kotlinx.coroutines.Dispatchers
@@ -15,6 +21,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -170,6 +177,32 @@ class TodayViewModelTest {
         viewModel.markDone(fleaTick)
         advanceUntilIdle()
         assertFalse(state().requestNotificationPermission)
+    }
+
+    @Test
+    fun `marking a procedure turns its calendar dot into a check`() = runTest {
+        collectState()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.calendarMarks.collect {} }
+        // 4–10 Jan: deworming is due on 5 Jan (planned).
+        viewModel.showCalendarPeriod(CalendarPeriod.of(CalendarView.WEEK, today).shift(1))
+        advanceUntilIdle()
+        assertEquals(
+            listOf(DayMark(deworm.id, CareCategory.MEDS, MarkStatus.PLANNED)),
+            viewModel.calendarMarks.value[LocalDate.of(2027, 1, 5)],
+        )
+
+        // This week: the overdue flea treatment (due 30 Dec) becomes a check today once marked.
+        viewModel.showCalendarPeriod(CalendarPeriod.of(CalendarView.WEEK, today))
+        advanceUntilIdle()
+        assertEquals(MarkStatus.OVERDUE, viewModel.calendarMarks.value.getValue(LocalDate.of(2026, 12, 30)).single().status)
+
+        viewModel.markDone(fleaTick)
+        advanceUntilIdle()
+        assertEquals(null, viewModel.calendarMarks.value[LocalDate.of(2026, 12, 30)])
+        assertEquals(
+            listOf(DayMark(fleaTick.id, CareCategory.MEDS, MarkStatus.DONE)),
+            viewModel.calendarMarks.value[today],
+        )
     }
 
     private fun TestScope.collectState() {
