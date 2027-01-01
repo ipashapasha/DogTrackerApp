@@ -74,6 +74,7 @@ fun TodayScreen(
         )
         UndoSnackbarEffect(
             message = current.undo,
+            today = current.today,
             snackbarHostState = snackbarHostState,
             onUndo = viewModel::undo,
             onDismissed = viewModel::undoDismissed,
@@ -84,6 +85,7 @@ fun TodayScreen(
 @Composable
 private fun UndoSnackbarEffect(
     message: DoneMessage?,
+    today: LocalDate,
     snackbarHostState: SnackbarHostState,
     onUndo: (DoneMessage) -> Unit,
     onDismissed: (DoneMessage) -> Unit,
@@ -93,7 +95,8 @@ private fun UndoSnackbarEffect(
     val rawName = procedureName(message.procedureType)
     // Built-in names are title-cased; mid-sentence they read better in lower case ("Записал: когти").
     val name = if (message.procedureType.builtIn != null) rawName.replaceFirstChar { it.lowercase(locale) } else rawName
-    val text = stringResource(R.string.undo_recorded_today, name)
+    val nextDate = rememberShortDateFormatter().dayMonth(message.nextDueDate, today)
+    val text = stringResource(R.string.undo_recorded_today, name, nextDate)
     val action = stringResource(R.string.undo_action)
     val accessibilityManager = LocalAccessibilityManager.current
     val currentOnUndo by rememberUpdatedState(onUndo)
@@ -232,36 +235,42 @@ private fun LazyListScope.rowSection(
 
 @Composable
 private fun TodayHeader(dog: DogHeader?, today: LocalDate, dates: ShortDateFormatter) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-        if (dog != null) {
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = dog.name.take(1).uppercase(),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-            Spacer(Modifier.width(Dimens.space16))
-            Column(Modifier.weight(1f)) {
-                Text(dog.name, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
-                val subtitle = dogSubtitle(dog)
-                if (subtitle.isNotEmpty()) {
-                    Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        } else {
-            Spacer(Modifier.weight(1f))
-        }
+    Column(Modifier.fillMaxWidth()) {
         Text(
             text = dates.capitalize(dates.weekdayDayMonth(today)),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (dog != null) {
+            Spacer(Modifier.height(Dimens.space16))
+            DogHeaderRow(dog)
+        }
+    }
+}
+
+@Composable
+private fun DogHeaderRow(dog: DogHeader) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier
+                .size(56.dp)
+                .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = dog.name.take(1).uppercase(),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        Spacer(Modifier.width(Dimens.space16))
+        Column(Modifier.weight(1f)) {
+            Text(dog.name, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+            val subtitle = dogSubtitle(dog)
+            if (subtitle.isNotEmpty()) {
+                Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }
 

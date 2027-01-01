@@ -75,4 +75,6 @@ data class DueSections(
 data class DoneMessage(
     val eventId: Long,
     val procedureType: ProcedureType,
+    /** When it's due next, so the user sees the date in the list is the next time, not today. */
+    val nextDueDate: LocalDate,
 )

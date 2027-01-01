@@ -51,11 +51,14 @@ class TodayViewModel(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun markDone(type: ProcedureType) {
+        // The button only exists once state is loaded.
+        val today = uiState.value?.today ?: return
         if (!inFlight.add(type.id)) return
         viewModelScope.launch {
             try {
                 val eventId = eventRepository.markProcedureDone(type.id, EventSource.TAP)
-                undo.value = DoneMessage(eventId, type)
+                // Recording closes any open plan of this type, so the next date comes from the interval.
+                undo.value = DoneMessage(eventId, type, today.plusDays(type.intervalDays.toLong()))
             } finally {
                 inFlight.remove(type.id)
             }

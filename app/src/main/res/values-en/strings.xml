@@ -34,7 +34,7 @@
     </plurals>
 
     <string name="mark_done">Mark done: %1$s</string>
-    <string name="undo_recorded_today">Logged: %1$s, today</string>
+    <string name="undo_recorded_today">Logged: %1$s, today.\nNext time: %2$s</string>
     <string name="undo_action">Undo</string>
 
     <plurals name="dog_age_years">

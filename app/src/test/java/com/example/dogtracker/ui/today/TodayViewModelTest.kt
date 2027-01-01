@@ -90,7 +90,7 @@ class TodayViewModelTest {
         val event = daos.events.value.single { it.procedureTypeId == bath.id }
         assertEquals(EventSource.TAP, event.source)
         assertEquals(now, event.at)
-        assertEquals(DoneMessage(event.id, bath), state().undo)
+        assertEquals(DoneMessage(event.id, bath, nextDueDate = LocalDate.of(2027, 1, 22)), state().undo)
         // Next bath is due in 21 days (22 Jan), so it moves from "never done" to "later", before the vaccine (14 Mar).
         assertEquals(listOf(bath.id, vaccine.id), state().sections.later.ids())
         assertEquals(emptyList<Long>(), state().sections.neverDone.ids())
