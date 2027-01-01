@@ -14,6 +14,10 @@ data class TodayUiState(
     val dog: DogHeader?,
     val sections: DueSections,
     val undo: DoneMessage? = null,
+    /** Show the POST_NOTIFICATIONS request now (set after the first mark). */
+    val requestNotificationPermission: Boolean = false,
+    /** Whether the request already happened; the "reminders are off" banner only shows after it. */
+    val notificationPermissionAsked: Boolean = false,
 )
 
 data class DogHeader(

@@ -1,5 +1,11 @@
 package com.example.dogtracker.ui.today
 
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,28 +30,36 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.dogtracker.R
 import com.example.dogtracker.data.db.BuiltInProcedure
 import com.example.dogtracker.data.db.ProcedureType
 import com.example.dogtracker.data.repo.DueItem
+import com.example.dogtracker.reminders.hasNotificationPermission
+import com.example.dogtracker.reminders.notificationsAllowed
 import com.example.dogtracker.ui.components.DueCard
 import com.example.dogtracker.ui.components.DueRow
 import com.example.dogtracker.ui.components.DueRowGroup
+import com.example.dogtracker.ui.components.NotificationsOffBanner
 import com.example.dogtracker.ui.components.SectionHeader
 import com.example.dogtracker.ui.components.ShortDateFormatter
 import com.example.dogtracker.ui.components.UndoSnackbar
@@ -65,14 +79,34 @@ fun TodayScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+
+    // Re-checked on resume: the user may have just changed it in system settings.
+    var notificationsOn by remember { mutableStateOf(notificationsAllowed(context)) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { notificationsOn = notificationsAllowed(context) }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        notificationsOn = notificationsAllowed(context)
+        viewModel.onNotificationPermissionHandled()
+    }
 
     state?.let { current ->
+        LaunchedEffect(current.requestNotificationPermission) {
+            if (!current.requestNotificationPermission) return@LaunchedEffect
+            if (hasNotificationPermission(context)) {
+                viewModel.onNotificationPermissionHandled()
+            } else {
+                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
         TodayContent(
             state = current,
             snackbarHostState = snackbarHostState,
             onMarkDone = viewModel::markDone,
             modifier = modifier,
             contentPadding = contentPadding,
+            // Only after we've asked: before that, a banner would nag about something never offered.
+            showNotificationsOff = !notificationsOn && current.notificationPermissionAsked,
+            onOpenNotificationSettings = { context.startActivity(notificationSettingsIntent(context)) },
         )
         UndoSnackbarEffect(
             message = current.undo,
@@ -122,6 +156,8 @@ fun TodayContent(
     modifier: Modifier = Modifier,
     /** Space taken by the floating navigation bar; content scrolls under it. */
     contentPadding: PaddingValues = PaddingValues(),
+    showNotificationsOff: Boolean = false,
+    onOpenNotificationSettings: () -> Unit = {},
 ) {
     val dates = rememberShortDateFormatter()
     val bottomInset = contentPadding.calculateBottomPadding()
@@ -145,6 +181,14 @@ fun TodayContent(
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.semantics { heading() },
                 )
+            }
+            if (showNotificationsOff) {
+                item(key = "notifications-off") {
+                    NotificationsOffBanner(
+                        onOpenSettings = onOpenNotificationSettings,
+                        modifier = Modifier.padding(top = Dimens.space16),
+                    )
+                }
             }
 
             val sections = state.sections
@@ -238,6 +282,10 @@ private fun LazyListScope.rowSection(
         DueRowGroup(rows = entries.map { entry -> { row(entry) } })
     }
 }
+
+private fun notificationSettingsIntent(context: Context): Intent =
+    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
 
 @Composable
 private fun TodayHeader(dog: DogHeader?, today: LocalDate, dates: ShortDateFormatter) {

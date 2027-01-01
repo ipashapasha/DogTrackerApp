@@ -46,4 +46,19 @@
         <item quantity="other">%d\u00A0months</item>
     </plurals>
     <string name="weight_kg">%1$s\u00A0kg</string>
+
+    <string name="reminder_channel_name">Reminders</string>
+    <string name="reminder_channel_description">Procedures that are due</string>
+    <string name="reminder_due_today">Due today</string>
+    <plurals name="reminder_overdue_days">
+        <item quantity="one">Overdue by %d day</item>
+        <item quantity="other">Overdue by %d days</item>
+    </plurals>
+    <string name="reminder_action_done">Mark done</string>
+
+    <string name="notifications_off_title">Reminders are off</string>
+    <string name="notifications_off_body">Allow notifications so you don\'t miss a procedure</string>
+    <string name="notifications_off_action">Settings</string>
+
+    <string name="debug_run_reminders">Run reminder check now</string>
 </resources>

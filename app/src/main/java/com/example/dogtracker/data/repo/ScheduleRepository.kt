@@ -7,7 +7,9 @@ import com.example.dogtracker.data.db.ProcedureTypeDao
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -30,6 +32,12 @@ class ScheduleRepository(
                 DueCalculator.calculate(types, lastEvents, plans, zone())
             }
         }
+
+    suspend fun currentDueItems(): List<DueItem> = observeDueItems().first()
+
+    /** Remembers that these procedures were reminded about, so the daily check doesn't repeat itself. */
+    suspend fun markReminded(procedureTypeIds: List<Long>, at: Instant) =
+        procedureTypeDao.setLastReminderAt(procedureTypeIds, at)
 
     suspend fun addPlan(procedureTypeId: Long, dueDate: LocalDate): Long =
         planDao.insert(

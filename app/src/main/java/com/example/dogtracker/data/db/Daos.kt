@@ -33,6 +33,9 @@ interface ProcedureTypeDao {
 
     @Update
     suspend fun update(type: ProcedureType)
+
+    @Query("UPDATE procedure_types SET lastReminderAt = :at WHERE id IN (:ids)")
+    suspend fun setLastReminderAt(ids: List<Long>, at: Instant)
 }
 
 /** Latest recorded event per procedure type. */

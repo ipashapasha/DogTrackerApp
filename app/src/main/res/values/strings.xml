@@ -58,4 +58,21 @@
         <item quantity="other">%d\u00A0месяца</item>
     </plurals>
     <string name="weight_kg">%1$s\u00A0кг</string>
+
+    <string name="reminder_channel_name">Напоминания</string>
+    <string name="reminder_channel_description">Процедуры, у которых подошёл срок</string>
+    <string name="reminder_due_today">Срок сегодня</string>
+    <plurals name="reminder_overdue_days">
+        <item quantity="one">Просрочено на %d день</item>
+        <item quantity="few">Просрочено на %d дня</item>
+        <item quantity="many">Просрочено на %d дней</item>
+        <item quantity="other">Просрочено на %d дня</item>
+    </plurals>
+    <string name="reminder_action_done">Отметить</string>
+
+    <string name="notifications_off_title">Напоминания выключены</string>
+    <string name="notifications_off_body">Разрешите уведомления, чтобы не пропустить процедуры</string>
+    <string name="notifications_off_action">В настройки</string>
+
+    <string name="debug_run_reminders">Запустить проверку сейчас</string>
 </resources>

@@ -12,11 +12,13 @@ import com.example.dogtracker.data.db.ProcedureType
 import com.example.dogtracker.data.repo.DogRepository
 import com.example.dogtracker.data.repo.EventRepository
 import com.example.dogtracker.data.repo.ScheduleRepository
+import com.example.dogtracker.data.settings.SettingsRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -26,13 +28,23 @@ class TodayViewModel(
     dogRepository: DogRepository,
     private val eventRepository: EventRepository,
     scheduleRepository: ScheduleRepository,
+    private val settingsRepository: SettingsRepository,
     currentDate: Flow<LocalDate>,
+    /** Removes a reminder notification that's still showing for a procedure just marked done. */
+    private val cancelReminder: (procedureTypeId: Long) -> Unit,
 ) : ViewModel() {
 
     private val undo = MutableStateFlow<DoneMessage?>(null)
+    private val requestNotificationPermission = MutableStateFlow(false)
 
     /** Procedure types being saved right now, so a double tap doesn't record twice. */
     private val inFlight = mutableSetOf<Long>()
+
+    private val prompts = combine(
+        undo,
+        requestNotificationPermission,
+        settingsRepository.notificationPermissionAsked,
+    ) { undo, request, asked -> Prompts(undo, request, asked) }
 
     /** Null until the first data arrives from the database. */
     val uiState: StateFlow<TodayUiState?> = combine(
@@ -40,13 +52,15 @@ class TodayViewModel(
         dogRepository.observeDog(),
         eventRepository.observeLatestWeight(),
         scheduleRepository.observeDueItems(),
-        undo,
-    ) { today, dog, latestWeight, dueItems, undo ->
+        prompts,
+    ) { today, dog, latestWeight, dueItems, prompts ->
         TodayUiState(
             today = today,
             dog = DogHeader.from(dog, latestWeight, today),
             sections = DueSections.from(dueItems, today),
-            undo = undo,
+            undo = prompts.undo,
+            requestNotificationPermission = prompts.requestNotificationPermission,
+            notificationPermissionAsked = prompts.notificationPermissionAsked,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -57,8 +71,13 @@ class TodayViewModel(
         viewModelScope.launch {
             try {
                 val eventId = eventRepository.markProcedureDone(type.id, EventSource.TAP)
+                cancelReminder(type.id)
                 // Recording closes any open plan of this type, so the next date comes from the interval.
                 undo.value = DoneMessage(eventId, type, today.plusDays(type.intervalDays.toLong()))
+                // The first mark is when reminders start to make sense, so that's when we ask.
+                if (!settingsRepository.notificationPermissionAsked.first()) {
+                    requestNotificationPermission.value = true
+                }
             } finally {
                 inFlight.remove(type.id)
             }
@@ -75,6 +94,18 @@ class TodayViewModel(
         undo.update { if (it == message) null else it }
     }
 
+    /** The system dialog was shown and answered, or wasn't needed (already granted, Android 12 and lower). */
+    fun onNotificationPermissionHandled() {
+        requestNotificationPermission.value = false
+        viewModelScope.launch { settingsRepository.setNotificationPermissionAsked() }
+    }
+
+    private data class Prompts(
+        val undo: DoneMessage?,
+        val requestNotificationPermission: Boolean,
+        val notificationPermissionAsked: Boolean,
+    )
+
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
@@ -83,7 +114,9 @@ class TodayViewModel(
                     container.dogRepository,
                     container.eventRepository,
                     container.scheduleRepository,
+                    container.settingsRepository,
                     container.currentDate,
+                    container.reminderNotifier::cancel,
                 )
             }
         }

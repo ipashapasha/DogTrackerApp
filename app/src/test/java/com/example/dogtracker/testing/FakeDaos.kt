@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import java.time.Instant
 
 /** In-memory stand-ins for the Room DAOs, mirroring the FK behavior the repositories rely on. */
 class FakeDaos {
@@ -38,6 +39,8 @@ class FakeDaos {
             (nextId++).also { id -> types.update { it + type.copy(id = id) } }
         override suspend fun update(type: ProcedureType) =
             types.update { list -> list.map { if (it.id == type.id) type else it } }
+        override suspend fun setLastReminderAt(ids: List<Long>, at: Instant) =
+            types.update { list -> list.map { if (it.id in ids) it.copy(lastReminderAt = at) else it } }
     }
 
     val eventDao = object : EventDao {

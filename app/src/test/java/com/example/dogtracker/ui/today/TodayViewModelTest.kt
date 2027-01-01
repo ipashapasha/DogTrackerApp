@@ -9,6 +9,7 @@ import com.example.dogtracker.data.repo.DogRepository
 import com.example.dogtracker.data.repo.EventRepository
 import com.example.dogtracker.data.repo.ScheduleRepository
 import com.example.dogtracker.testing.FakeDaos
+import com.example.dogtracker.testing.FakeSettingsRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -21,7 +22,9 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.Instant
@@ -39,6 +42,8 @@ class TodayViewModelTest {
     private val vaccine = ProcedureType(id = 4, dogId = 1, builtIn = BuiltInProcedure.VACCINE, intervalDays = 365)
 
     private val daos = FakeDaos()
+    private val settings = FakeSettingsRepository()
+    private val cancelledReminders = mutableListOf<Long>()
     private lateinit var viewModel: TodayViewModel
 
     @Before
@@ -55,7 +60,9 @@ class TodayViewModelTest {
             dogRepository = dogs,
             eventRepository = EventRepository(dogs, daos.eventDao) { now },
             scheduleRepository = ScheduleRepository(dogs, daos.procedureTypeDao, daos.eventDao, daos.planDao) { ZoneOffset.UTC },
+            settingsRepository = settings,
             currentDate = flowOf(today),
+            cancelReminder = { cancelledReminders += it },
         )
     }
 
@@ -134,6 +141,35 @@ class TodayViewModelTest {
         advanceUntilIdle()
 
         assertEquals(1, daos.events.value.count { it.procedureTypeId == bath.id })
+    }
+
+    @Test
+    fun `marking done removes a showing reminder`() = runTest {
+        collectState()
+
+        viewModel.markDone(fleaTick)
+        advanceUntilIdle()
+
+        assertEquals(listOf(fleaTick.id), cancelledReminders)
+    }
+
+    @Test
+    fun `first mark asks for notification permission once`() = runTest {
+        collectState()
+        assertFalse(state().requestNotificationPermission)
+
+        viewModel.markDone(bath)
+        advanceUntilIdle()
+        assertTrue(state().requestNotificationPermission)
+
+        viewModel.onNotificationPermissionHandled()
+        advanceUntilIdle()
+        assertFalse(state().requestNotificationPermission)
+        assertTrue(state().notificationPermissionAsked)
+
+        viewModel.markDone(fleaTick)
+        advanceUntilIdle()
+        assertFalse(state().requestNotificationPermission)
     }
 
     private fun TestScope.collectState() {

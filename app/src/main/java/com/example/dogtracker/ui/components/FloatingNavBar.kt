@@ -34,6 +34,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.example.dogtracker.R
 import com.example.dogtracker.ui.theme.DogTrackerTheme
@@ -82,7 +83,7 @@ fun FloatingNavBar(
             if (selectedIndex >= 0) {
                 Box(
                     Modifier
-                        .offset(x = indicatorOffset)
+                        .offset { IntOffset(indicatorOffset.roundToPx(), 0) }
                         .width(itemWidth)
                         .fillMaxHeight()
                         .background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
