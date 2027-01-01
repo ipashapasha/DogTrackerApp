@@ -125,7 +125,9 @@ fun DogTrackerApp(voiceViewModel: VoiceViewModel = viewModel(factory = VoiceView
             composable<TodayRoute> {
                 TodayScreen(contentPadding = voiceContentPadding, snackbarHostState = snackbarHostState)
             }
-            composable<HistoryRoute> { HistoryScreen(contentPadding = voiceContentPadding) }
+            composable<HistoryRoute> {
+                HistoryScreen(contentPadding = voiceContentPadding, snackbarHostState = snackbarHostState)
+            }
             composable<DogRoute> { DogScreen(contentPadding = contentPadding) }
         }
 

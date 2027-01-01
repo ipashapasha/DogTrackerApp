@@ -147,4 +147,27 @@
         <item quantity="one">Logged %d record</item>
         <item quantity="other">Logged %d records</item>
     </plurals>
+    <string name="history_filter_all">All</string>
+    <string name="history_filter_procedures">Procedures</string>
+    <string name="history_filter_weight">Weight</string>
+    <string name="history_filter_notes">Notes</string>
+    <string name="history_today">Today</string>
+    <string name="history_yesterday">Yesterday, %1$s</string>
+    <string name="history_source_voice">by voice</string>
+    <string name="history_source_tap">by tap</string>
+    <string name="history_source_text">typed</string>
+    <string name="history_weight_month">%1$s over a month</string>
+    <string name="history_weight_previous">%1$s since last time</string>
+    <string name="history_edit">Edit</string>
+    <string name="history_delete">Delete</string>
+    <string name="history_more">Actions: %1$s</string>
+    <string name="history_empty_hint">Say what you did, or mark a procedure on the Today tab.</string>
+    <string name="history_empty_filter">No such records yet</string>
+    <string name="history_deleted">Deleted: %1$s</string>
+    <string name="history_deleted_weight">Deleted: weight %1$s</string>
+    <string name="history_deleted_note">Deleted a note</string>
+    <string name="history_edit_title">Edit record</string>
+    <string name="history_weight_field">Weight</string>
+    <string name="history_note_field">Note text</string>
+    <string name="history_save">Save</string>
 </resources>

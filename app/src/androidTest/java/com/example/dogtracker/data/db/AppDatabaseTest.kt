@@ -89,6 +89,35 @@ class AppDatabaseTest {
         assertEquals(LocalDate.of(2027, 1, 17), dueDateOf(nails))
     }
 
+    @Test
+    fun deletedEventIsRestoredWithTheSameIdAndItsPlans() = runBlocking {
+        val vaccine = builtIn(BuiltInProcedure.VACCINE)
+        schedule.addPlan(vaccine.id, LocalDate.of(2027, 3, 14))
+        val id = events.markProcedureDone(vaccine.id, EventSource.VOICE)
+        val event = db.eventDao().get(id)!!
+
+        val deleted = events.deleteForUndo(event)
+        assertNull(db.eventDao().get(id))
+        assertTrue(dueItemOf(vaccine).isPlanned)
+
+        events.restore(deleted)
+        assertEquals(event, db.eventDao().get(id))
+        assertFalse(dueItemOf(vaccine).isPlanned)
+    }
+
+    @Test
+    fun editKeepsIdAndSetsEditedAt() = runBlocking {
+        val nails = builtIn(BuiltInProcedure.NAILS)
+        val id = events.markProcedureDone(nails.id, EventSource.TAP)
+
+        events.update(db.eventDao().get(id)!!.copy(drug = "—", at = Instant.parse("2026-12-30T08:00:00Z")))
+
+        val edited = db.eventDao().get(id)!!
+        assertEquals(now, edited.editedAt)
+        assertEquals(Instant.parse("2026-12-30T08:00:00Z"), edited.at)
+        assertEquals(listOf(id), dogs.currentDogId().let { db.eventDao().observeAll(it).first().map { e -> e.id } })
+    }
+
     private suspend fun builtIn(procedure: BuiltInProcedure): ProcedureType =
         db.procedureTypeDao().observeAll(dogs.currentDogId()).first().single { it.builtIn == procedure }
 

@@ -57,11 +57,25 @@ class FakeDaos {
                 .maxWithOrNull(compareBy<Event> { it.at }.thenBy { it.id })
         }
 
+        override fun observeAll(dogId: Long): Flow<List<Event>> = events.map { list ->
+            list.filter { it.dogId == dogId }.sortedWith(compareByDescending<Event> { it.at }.thenByDescending { it.id })
+        }
+
+        override suspend fun update(event: Event) =
+            events.update { list -> list.map { if (it.id == event.id) event else it } }
+
+        override suspend fun plansClosedBy(eventId: Long): List<Long> =
+            plans.value.filter { it.doneEventId == eventId }.map { it.id }
+
+        override suspend fun reclosePlans(planIds: List<Long>, eventId: Long) =
+            plans.update { list -> list.map { if (it.id in planIds) it.copy(doneEventId = eventId) else it } }
+
         override suspend fun distinctDrugs(dogId: Long): List<String> =
             events.value.filter { it.dogId == dogId }.mapNotNull { it.drug }.distinct()
 
+        // Like Room: a non-zero id is kept (used to restore a deleted event).
         override suspend fun insert(event: Event): Long =
-            (nextId++).also { id -> events.update { it + event.copy(id = id) } }
+            (if (event.id != 0L) event.id else nextId++).also { id -> events.update { it + event.copy(id = id) } }
 
         override suspend fun delete(id: Long) {
             events.update { list -> list.filterNot { it.id == id } }

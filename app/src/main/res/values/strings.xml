@@ -167,4 +167,27 @@
         <item quantity="many">Записал %d записей</item>
         <item quantity="other">Записал %d записи</item>
     </plurals>
+    <string name="history_filter_all">Все</string>
+    <string name="history_filter_procedures">Процедуры</string>
+    <string name="history_filter_weight">Вес</string>
+    <string name="history_filter_notes">Заметки</string>
+    <string name="history_today">Сегодня</string>
+    <string name="history_yesterday">Вчера, %1$s</string>
+    <string name="history_source_voice">голосом</string>
+    <string name="history_source_tap">кнопкой</string>
+    <string name="history_source_text">текстом</string>
+    <string name="history_weight_month">%1$s за месяц</string>
+    <string name="history_weight_previous">%1$s к прошлому</string>
+    <string name="history_edit">Изменить</string>
+    <string name="history_delete">Удалить</string>
+    <string name="history_more">Действия: %1$s</string>
+    <string name="history_empty_hint">Скажите, что сделали, или отметьте процедуру на главной.</string>
+    <string name="history_empty_filter">Таких записей пока нет</string>
+    <string name="history_deleted">Удалил: %1$s</string>
+    <string name="history_deleted_weight">Удалил: вес %1$s</string>
+    <string name="history_deleted_note">Удалил заметку</string>
+    <string name="history_edit_title">Изменить запись</string>
+    <string name="history_weight_field">Вес</string>
+    <string name="history_note_field">Текст заметки</string>
+    <string name="history_save">Сохранить</string>
 </resources>

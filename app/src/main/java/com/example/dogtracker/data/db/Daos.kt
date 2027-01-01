@@ -66,6 +66,33 @@ interface EventDao {
     )
     fun observeLatestWeight(dogId: Long): Flow<Event?>
 
+    @Query("SELECT * FROM events WHERE dogId = :dogId ORDER BY at DESC, id DESC")
+    fun observeAll(dogId: Long): Flow<List<Event>>
+
+    @Update
+    suspend fun update(event: Event)
+
+    @Query("SELECT id FROM plans WHERE doneEventId = :eventId")
+    suspend fun plansClosedBy(eventId: Long): List<Long>
+
+    @Query("UPDATE plans SET doneEventId = :eventId WHERE id IN (:planIds)")
+    suspend fun reclosePlans(planIds: List<Long>, eventId: Long)
+
+    /** Deletes the event and returns the plans it had closed (they reopen), so an undo can close them again. */
+    @Transaction
+    suspend fun deleteReturningClosedPlans(id: Long): List<Long> {
+        val plans = plansClosedBy(id)
+        delete(id)
+        return plans
+    }
+
+    /** Puts a deleted event back under its old id and closes the plans it had closed. */
+    @Transaction
+    suspend fun restore(event: Event, closedPlanIds: List<Long>) {
+        insert(event)
+        if (closedPlanIds.isNotEmpty()) reclosePlans(closedPlanIds, event.id)
+    }
+
     @Query("SELECT DISTINCT drug FROM events WHERE dogId = :dogId AND drug IS NOT NULL")
     suspend fun distinctDrugs(dogId: Long): List<String>
 

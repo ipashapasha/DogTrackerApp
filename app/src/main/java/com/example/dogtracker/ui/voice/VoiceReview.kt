@@ -29,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -125,7 +126,7 @@ internal fun draftProcedureName(draft: Draft, types: List<ProcedureType>): Strin
     }
 }
 
-private fun timeFormatter(locale: Locale) = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
+internal fun timeFormatter(locale: Locale) = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
 
 /** "вчера, 31 дек, 20:00"; the time only when it was said or picked. */
 @Composable
@@ -403,16 +404,25 @@ private fun CardRow(label: String, value: String, onClick: (() -> Unit)?, valueC
     }
 }
 
-/** Date first, then the time; cancelling the time keeps the old one. */
+/** Date first, then the time; cancelling the time keeps the old one. [latest] limits the date (history edits). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DateTimeDialog(initial: LocalDateTime, onPicked: (LocalDate?, LocalTime?) -> Unit, onDismiss: () -> Unit) {
+internal fun DateTimeDialog(
+    initial: LocalDateTime,
+    onPicked: (LocalDate?, LocalTime?) -> Unit,
+    onDismiss: () -> Unit,
+    latest: LocalDate? = null,
+) {
     var pickedDate by remember { mutableStateOf<LocalDate?>(null) }
     val date = pickedDate
     if (date == null) {
         // DatePicker works in UTC milliseconds.
+        val latestMillis = latest?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli()
         val state = rememberDatePickerState(
             initialSelectedDateMillis = initial.toLocalDate().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+            selectableDates = object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long) = latestMillis == null || utcTimeMillis <= latestMillis
+            },
         )
         DatePickerDialog(
             onDismissRequest = onDismiss,
@@ -448,7 +458,7 @@ private fun DateTimeDialog(initial: LocalDateTime, onPicked: (LocalDate?, LocalT
 }
 
 @Composable
-private fun DrugDialog(initial: String, onDone: (String?) -> Unit, onDismiss: () -> Unit) {
+internal fun DrugDialog(initial: String, onDone: (String?) -> Unit, onDismiss: () -> Unit) {
     var text by rememberSaveable { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss,

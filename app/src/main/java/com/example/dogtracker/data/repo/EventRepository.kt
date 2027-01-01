@@ -9,6 +9,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
 import java.time.Instant
 
+/** A deleted event and the plans it had closed, kept for undo. */
+data class DeletedEvent(val event: Event, val closedPlanIds: List<Long>)
+
 class EventRepository(
     private val dogRepository: DogRepository,
     private val eventDao: EventDao,
@@ -32,6 +35,19 @@ class EventRepository(
 
     /** Deleting the event that closed a plan reopens that plan. */
     suspend fun deleteEvent(id: Long) = eventDao.delete(id)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun observeEvents(): Flow<List<Event>> =
+        dogRepository.observeDogId().flatMapLatest { eventDao.observeAll(it) }
+
+    /** Deletes from the history; the result can be passed to [restore] for undo. */
+    suspend fun deleteForUndo(event: Event): DeletedEvent =
+        DeletedEvent(event, eventDao.deleteReturningClosedPlans(event.id))
+
+    suspend fun restore(deleted: DeletedEvent) = eventDao.restore(deleted.event, deleted.closedPlanIds)
+
+    /** Saves an edit from the history; [Event.editedAt] is set here. */
+    suspend fun update(event: Event) = eventDao.update(event.copy(editedAt = now()))
 
     @OptIn(ExperimentalCoroutinesApi::class)
     fun observeLatestWeight(): Flow<Event?> =
