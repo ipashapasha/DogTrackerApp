@@ -15,6 +15,11 @@ interface SettingsRepository {
     val notificationPermissionAsked: Flow<Boolean>
 
     suspend fun setNotificationPermissionAsked()
+
+    /** Whether RECORD_AUDIO has been requested; tells "never asked" from "don't ask again". */
+    val microphonePermissionAsked: Flow<Boolean>
+
+    suspend fun setMicrophonePermissionAsked()
 }
 
 val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -27,7 +32,15 @@ class DataStoreSettingsRepository(private val dataStore: DataStore<Preferences>)
         dataStore.edit { it[NOTIFICATION_PERMISSION_ASKED] = true }
     }
 
+    override val microphonePermissionAsked: Flow<Boolean> =
+        dataStore.data.map { it[MICROPHONE_PERMISSION_ASKED] ?: false }
+
+    override suspend fun setMicrophonePermissionAsked() {
+        dataStore.edit { it[MICROPHONE_PERMISSION_ASKED] = true }
+    }
+
     private companion object {
         val NOTIFICATION_PERMISSION_ASKED = booleanPreferencesKey("notification_permission_asked")
+        val MICROPHONE_PERMISSION_ASKED = booleanPreferencesKey("microphone_permission_asked")
     }
 }

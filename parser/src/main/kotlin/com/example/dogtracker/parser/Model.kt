@@ -17,7 +17,12 @@ data class ParserDictionary(
     val customProcedures: List<CustomProcedure> = emptyList(),
     /** Drug names already used in the user's records, normalized (lower case, ё→е). */
     val drugs: Set<String> = emptySet(),
-)
+) {
+    companion object {
+        /** Normalizes a word the way the parser compares words, for building [drugs]. */
+        fun normalize(word: String): String = Tokenizer.normalize(word.trim())
+    }
+}
 
 data class ParserContext(
     /** Current moment in the user's time zone: gives today, the time for "now", and the zone. */

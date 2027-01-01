@@ -2,6 +2,7 @@ package com.example.dogtracker.ui
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -30,16 +32,23 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.rememberNavController
 import com.example.dogtracker.R
 import com.example.dogtracker.ui.components.FloatingNavBar
 import com.example.dogtracker.ui.components.FloatingNavBarHeight
 import com.example.dogtracker.ui.components.FloatingNavBarMargin
 import com.example.dogtracker.ui.components.NavBarItem
+import com.example.dogtracker.ui.components.VoiceBar
+import com.example.dogtracker.ui.components.VoiceBarHeight
 import com.example.dogtracker.ui.dog.DogScreen
 import com.example.dogtracker.ui.history.HistoryScreen
 import com.example.dogtracker.ui.theme.DogTrackerTheme
 import com.example.dogtracker.ui.today.TodayScreen
+import com.example.dogtracker.ui.voice.VoiceSheetHost
+import com.example.dogtracker.ui.voice.VoiceViewModel
+import com.example.dogtracker.ui.voice.rememberMicPermission
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -61,6 +70,9 @@ private enum class TopLevelDestination(
     DOG(DogRoute, R.string.tab_dog, R.drawable.ic_dog),
 }
 
+/** Tabs with the voice bar above the navigation (the mockups show it on Today and History). */
+private val voiceTabs = setOf(TopLevelDestination.TODAY, TopLevelDestination.HISTORY)
+
 // Material "fade through" for switching between top-level tabs.
 private const val FADE_OUT_MILLIS = 90
 private const val FADE_IN_MILLIS = 210
@@ -70,7 +82,7 @@ private val tabEnter: EnterTransition =
 private val tabExit: ExitTransition = fadeOut(tween(FADE_OUT_MILLIS))
 
 @Composable
-fun DogTrackerApp() {
+fun DogTrackerApp(voiceViewModel: VoiceViewModel = viewModel(factory = VoiceViewModel.Factory)) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
@@ -78,11 +90,15 @@ fun DogTrackerApp() {
         currentDestination?.hierarchy?.any { it.hasRoute(destination.route::class) } == true
     }
 
-    // The bar floats over the content, so screens pad their scrollable content to clear it.
-    val contentPadding = PaddingValues(
-        bottom = FloatingNavBarHeight + FloatingNavBarMargin * 2 +
-            WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    )
+    val showVoiceBar = TopLevelDestination.entries.getOrNull(selectedIndex) in voiceTabs
+    val voiceState by voiceViewModel.uiState.collectAsStateWithLifecycle()
+    val micPermission = rememberMicPermission(voiceState.microphonePermissionAsked)
+
+    // The bars float over the content, so screens pad their scrollable content to clear them.
+    val navBarSpace = FloatingNavBarHeight + FloatingNavBarMargin * 2 +
+        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val contentPadding = PaddingValues(bottom = navBarSpace)
+    val voiceContentPadding = PaddingValues(bottom = navBarSpace + VoiceBarHeight + FloatingNavBarMargin)
 
     Box(
         Modifier
@@ -100,9 +116,24 @@ fun DogTrackerApp() {
             popEnterTransition = { tabEnter },
             popExitTransition = { tabExit },
         ) {
-            composable<TodayRoute> { TodayScreen(contentPadding = contentPadding) }
-            composable<HistoryRoute> { HistoryScreen(contentPadding = contentPadding) }
+            composable<TodayRoute> { TodayScreen(contentPadding = voiceContentPadding) }
+            composable<HistoryRoute> { HistoryScreen(contentPadding = voiceContentPadding) }
             composable<DogRoute> { DogScreen(contentPadding = contentPadding) }
+        }
+
+        AnimatedVisibility(
+            visible = showVoiceBar,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = FloatingNavBarHeight + FloatingNavBarMargin * 2),
+        ) {
+            VoiceBar(
+                onVoice = { voiceViewModel.onMicClick(micPermission()) },
+                onKeyboard = { voiceViewModel.openKeyboard() },
+            )
         }
 
         FloatingNavBar(
@@ -121,6 +152,8 @@ fun DogTrackerApp() {
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding(),
         )
+
+        VoiceSheetHost(voiceViewModel)
     }
 }
 

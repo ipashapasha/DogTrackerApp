@@ -66,6 +66,9 @@ interface EventDao {
     )
     fun observeLatestWeight(dogId: Long): Flow<Event?>
 
+    @Query("SELECT DISTINCT drug FROM events WHERE dogId = :dogId AND drug IS NOT NULL")
+    suspend fun distinctDrugs(dogId: Long): List<String>
+
     @Insert
     suspend fun insert(event: Event): Long
 

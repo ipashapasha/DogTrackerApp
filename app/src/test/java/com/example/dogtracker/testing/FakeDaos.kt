@@ -57,6 +57,9 @@ class FakeDaos {
                 .maxWithOrNull(compareBy<Event> { it.at }.thenBy { it.id })
         }
 
+        override suspend fun distinctDrugs(dogId: Long): List<String> =
+            events.value.filter { it.dogId == dogId }.mapNotNull { it.drug }.distinct()
+
         override suspend fun insert(event: Event): Long =
             (nextId++).also { id -> events.update { it + event.copy(id = id) } }
 

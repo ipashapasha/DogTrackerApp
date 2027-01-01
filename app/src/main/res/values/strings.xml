@@ -75,4 +75,72 @@
     <string name="notifications_off_action">В настройки</string>
 
     <string name="debug_run_reminders">Запустить проверку сейчас</string>
+
+    <string name="voice_bar_hint">Скажите, что сделали</string>
+    <string name="voice_keyboard">Ввести текстом</string>
+    <string name="voice_listening">Слушаю…</string>
+    <string name="voice_processing">Распознаю…</string>
+    <string name="voice_listening_placeholder">Говорите…</string>
+    <string name="voice_lang_ru" translatable="false">RU</string>
+    <string name="voice_lang_en" translatable="false">EN</string>
+    <string name="voice_mode_on_device">%1$s · на телефоне</string>
+    <string name="voice_mode_system">%1$s · системное</string>
+    <string name="voice_examples_title">Можно сказать так</string>
+    <string name="voice_example_1">вес 18 и 4</string>
+    <string name="voice_example_2">искупал вчера</string>
+    <string name="voice_example_3">подстриг когти</string>
+    <string name="voice_example_4">прививка 14 марта</string>
+    <string name="voice_silence_hint">Запись останавливается сама после 1,5 с тишины</string>
+    <string name="voice_cancel">Отмена</string>
+    <string name="voice_stop">Остановить запись</string>
+    <string name="voice_done">Готово</string>
+    <string name="voice_again">Ещё раз</string>
+    <string name="voice_speak">Сказать голосом</string>
+
+    <string name="voice_permission_title">Нужен микрофон</string>
+    <string name="voice_permission_body">Микрофон нужен, чтобы записывать голосом. Звук не сохраняется и не уходит с телефона.</string>
+    <string name="voice_permission_allow">Разрешить</string>
+    <string name="voice_permission_blocked_body">Доступ к микрофону выключен. Включите его в настройках приложения или вводите текстом.</string>
+    <string name="voice_permission_settings">В настройки</string>
+
+    <string name="voice_unavailable_title">Распознавание речи недоступно</string>
+    <string name="voice_unavailable_body">На этом телефоне нет службы распознавания речи. Можно вводить текстом.</string>
+
+    <string name="voice_download_title">Скачайте язык для записи без интернета</string>
+    <string name="voice_download_body">Пакет распознавания ещё не на телефоне. Он скачивается один раз, дальше всё работает без сети.</string>
+    <string name="voice_download_action">Скачать</string>
+    <string name="voice_downloading_title">Язык скачивается</string>
+    <string name="voice_downloading_body">Когда загрузка закончится, можно будет говорить. Пока можно ввести текстом.</string>
+
+    <string name="voice_error_no_match_title">Ничего не услышал</string>
+    <string name="voice_error_no_match_body">Попробуйте ближе к телефону</string>
+    <string name="voice_error_offline_title">Нет языка для записи без интернета</string>
+    <string name="voice_error_offline_body">Для записи без интернета скачайте русский язык в настройках распознавания</string>
+    <string name="voice_error_busy_title">Распознавание занято</string>
+    <string name="voice_error_busy_body">Его сейчас использует другое приложение. Попробуйте через пару секунд.</string>
+    <string name="voice_error_other_title">Не получилось записать</string>
+    <string name="voice_error_other_body">Попробуйте ещё раз или введите текстом</string>
+
+    <string name="voice_typing_title">Напишите, что сделали</string>
+    <string name="voice_typing_placeholder">Например: искупал вчера</string>
+
+    <string name="voice_understood_title">Понял так</string>
+    <string name="voice_understood_note">Пока ничего не сохраняется: сохранение и проверка появятся на следующем шаге.</string>
+    <string name="voice_understood_nothing">Ничего не понял. Можно будет сохранить как заметку.</string>
+    <string name="voice_understood_correction">Исправление даты: %1$s</string>
+    <string name="voice_understood_edit">Изменить</string>
+    <string name="voice_confidence_high">Всё ясно: сохраню сразу</string>
+    <string name="voice_confidence_medium">Покажу на проверку</string>
+    <string name="voice_confidence_low">Переспрошу</string>
+    <string name="voice_draft_weight">Вес</string>
+    <string name="voice_draft_note">Заметка</string>
+    <string name="voice_draft_profile">Профиль собаки</string>
+    <string name="voice_draft_custom">Своя процедура</string>
+    <string name="voice_draft_now">сейчас</string>
+    <string name="voice_draft_no_value">без числа</string>
+    <string name="voice_flag_future">в будущем, это план</string>
+    <string name="voice_flag_new_word">новое слово</string>
+    <string name="voice_flag_weight_jump">скачок веса</string>
+    <string name="voice_flag_missing_value">нет числа</string>
+    <string name="voice_flag_implicit_type">число без слова «вес»</string>
 </resources>

@@ -61,4 +61,70 @@
     <string name="notifications_off_action">Settings</string>
 
     <string name="debug_run_reminders">Run reminder check now</string>
+
+    <string name="voice_bar_hint">Say what you did</string>
+    <string name="voice_keyboard">Type instead</string>
+    <string name="voice_listening">Listening…</string>
+    <string name="voice_processing">Recognizing…</string>
+    <string name="voice_listening_placeholder">Speak now…</string>
+    <string name="voice_mode_on_device">%1$s · on the phone</string>
+    <string name="voice_mode_system">%1$s · system</string>
+    <string name="voice_examples_title">You can say</string>
+    <string name="voice_example_1">weight 18.4</string>
+    <string name="voice_example_2">bathed yesterday</string>
+    <string name="voice_example_3">trimmed nails</string>
+    <string name="voice_example_4">rabies shot March 14</string>
+    <string name="voice_silence_hint">Recording stops by itself after 1.5 s of silence</string>
+    <string name="voice_cancel">Cancel</string>
+    <string name="voice_stop">Stop recording</string>
+    <string name="voice_done">Done</string>
+    <string name="voice_again">Try again</string>
+    <string name="voice_speak">Say it</string>
+
+    <string name="voice_permission_title">Microphone needed</string>
+    <string name="voice_permission_body">The microphone is needed to record by voice. Audio is never stored and never leaves the phone.</string>
+    <string name="voice_permission_allow">Allow</string>
+    <string name="voice_permission_blocked_body">Microphone access is off. Turn it on in the app settings or type instead.</string>
+    <string name="voice_permission_settings">Settings</string>
+
+    <string name="voice_unavailable_title">Speech recognition unavailable</string>
+    <string name="voice_unavailable_body">This phone has no speech recognition service. You can type instead.</string>
+
+    <string name="voice_download_title">Download the language to record offline</string>
+    <string name="voice_download_body">The recognition pack isn\'t on the phone yet. It downloads once, then everything works without internet.</string>
+    <string name="voice_download_action">Download</string>
+    <string name="voice_downloading_title">Downloading the language</string>
+    <string name="voice_downloading_body">You can speak once the download finishes. Meanwhile you can type.</string>
+
+    <string name="voice_error_no_match_title">Didn\'t hear anything</string>
+    <string name="voice_error_no_match_body">Try closer to the phone</string>
+    <string name="voice_error_offline_title">No language for offline recording</string>
+    <string name="voice_error_offline_body">To record without internet, download English in the speech recognition settings</string>
+    <string name="voice_error_busy_title">Recognition is busy</string>
+    <string name="voice_error_busy_body">Another app is using it. Try again in a few seconds.</string>
+    <string name="voice_error_other_title">Couldn\'t record</string>
+    <string name="voice_error_other_body">Try again or type instead</string>
+
+    <string name="voice_typing_title">Type what you did</string>
+    <string name="voice_typing_placeholder">For example: bathed yesterday</string>
+
+    <string name="voice_understood_title">Here\'s what I got</string>
+    <string name="voice_understood_note">Nothing is saved yet: saving and review come in the next step.</string>
+    <string name="voice_understood_nothing">Didn\'t understand. It could be saved as a note.</string>
+    <string name="voice_understood_correction">Date correction: %1$s</string>
+    <string name="voice_understood_edit">Edit</string>
+    <string name="voice_confidence_high">All clear: would save right away</string>
+    <string name="voice_confidence_medium">Would ask to review</string>
+    <string name="voice_confidence_low">Would ask again</string>
+    <string name="voice_draft_weight">Weight</string>
+    <string name="voice_draft_note">Note</string>
+    <string name="voice_draft_profile">Dog profile</string>
+    <string name="voice_draft_custom">Custom procedure</string>
+    <string name="voice_draft_now">now</string>
+    <string name="voice_draft_no_value">no number</string>
+    <string name="voice_flag_future">in the future, a plan</string>
+    <string name="voice_flag_new_word">new word</string>
+    <string name="voice_flag_weight_jump">weight jump</string>
+    <string name="voice_flag_missing_value">no number</string>
+    <string name="voice_flag_implicit_type">number without “weight”</string>
 </resources>
