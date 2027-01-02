@@ -1,6 +1,14 @@
 package com.example.dogtracker.ui.today
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,7 +32,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -82,45 +89,67 @@ fun TodayCalendar(
 ) {
     val currentPeriod by rememberUpdatedState(period)
     val currentOnChange by rememberUpdatedState(onPeriodChange)
+    // Weeks and months are paged separately; both pagers live here so the grids can crossfade.
+    val pagers = mapOf(
+        CalendarView.WEEK to rememberPagerState(initialPage = period.switchTo(CalendarView.WEEK, today).index) {
+            CalendarPeriod.count(CalendarView.WEEK)
+        },
+        CalendarView.MONTH to rememberPagerState(initialPage = period.switchTo(CalendarView.MONTH, today).index) {
+            CalendarPeriod.count(CalendarView.MONTH)
+        },
+    )
+    // A view switch puts the other pager on the new period before it shows, so it fades in on the right page.
+    val select: (CalendarPeriod) -> Unit = { next ->
+        if (next.view != period.view) pagers.getValue(next.view).requestScrollToPage(next.index)
+        onPeriodChange(next)
+    }
+    // The page a swipe settles on becomes the period (and so loads the marks around it).
+    pagers.forEach { (view, state) ->
+        LaunchedEffect(state) {
+            snapshotFlow { state.settledPage }.collect { page ->
+                val current = currentPeriod
+                if (current.view == view && page != current.index) currentOnChange(CalendarPeriod.at(view, page))
+            }
+        }
+    }
+    // The label (back to today) changes the period; slide to it.
+    LaunchedEffect(period) {
+        val state = pagers.getValue(period.view)
+        if (state.currentPage != period.index) state.animateScrollToPage(period.index)
+    }
 
     Surface(shape = DogShapes.card, color = MaterialTheme.colorScheme.surface, modifier = modifier.fillMaxWidth()) {
-        // Weeks and months are paged separately, so each view gets its own pager.
-        key(period.view) {
-            val view = period.view
-            val pagerState = rememberPagerState(initialPage = period.index) { CalendarPeriod.count(view) }
-            // The page a swipe settles on becomes the period (and so loads the marks around it).
-            LaunchedEffect(pagerState) {
-                snapshotFlow { pagerState.settledPage }.collect { page ->
-                    if (page != currentPeriod.index) currentOnChange(CalendarPeriod.at(view, page))
-                }
-            }
-            // The label (back to today) and the toggle change the period; slide to it.
-            LaunchedEffect(period.index) {
-                if (pagerState.currentPage != period.index) pagerState.animateScrollToPage(period.index)
-            }
-
-            // Months have 4 to 6 rows: the card grows and shrinks smoothly instead of jumping.
-            Column(
-                Modifier
-                    .animateContentSize()
-                    .padding(vertical = Dimens.space12),
-            ) {
-                val edges = Modifier.padding(horizontal = 10.dp)
-                CalendarHeader(
-                    period = period,
-                    shown = CalendarPeriod.at(view, pagerState.currentPage),
-                    today = today,
-                    onPeriodChange = onPeriodChange,
-                    modifier = edges,
-                )
-                Spacer(Modifier.height(Dimens.space12))
-                WeekdayRow(edges)
-                Spacer(Modifier.height(Dimens.space4))
+        Column(Modifier.padding(vertical = Dimens.space12)) {
+            val edges = Modifier.padding(horizontal = 10.dp)
+            CalendarHeader(
+                period = period,
+                shown = CalendarPeriod.at(period.view, pagers.getValue(period.view).currentPage),
+                today = today,
+                onPeriodChange = select,
+                modifier = edges,
+            )
+            Spacer(Modifier.height(Dimens.space12))
+            WeekdayRow(edges)
+            Spacer(Modifier.height(Dimens.space4))
+            // Week ↔ month: the grids crossfade while the card grows or shrinks to the new height.
+            AnimatedContent(
+                targetState = period.view,
+                transitionSpec = {
+                    fadeIn(tween(VIEW_FADE_IN_MILLIS, delayMillis = VIEW_FADE_OUT_MILLIS)) togetherWith
+                        fadeOut(tween(VIEW_FADE_OUT_MILLIS)) using
+                        SizeTransform { _, _ -> tween(VIEW_RESIZE_MILLIS, easing = FastOutSlowInEasing) }
+                },
+                contentAlignment = Alignment.TopCenter,
+                label = "calendar view",
+            ) { view ->
                 HorizontalPager(
-                    state = pagerState,
+                    state = pagers.getValue(view),
                     verticalAlignment = Alignment.Top,
                     pageSpacing = Dimens.space16,
-                    modifier = Modifier.fillMaxWidth(),
+                    // Months have 4 to 6 rows: the card grows and shrinks smoothly instead of jumping.
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateContentSize(),
                 ) { page ->
                     PeriodGrid(CalendarPeriod.at(view, page), today, marks, names, edges)
                 }
@@ -128,6 +157,10 @@ fun TodayCalendar(
         }
     }
 }
+
+private const val VIEW_FADE_OUT_MILLIS = 90
+private const val VIEW_FADE_IN_MILLIS = 210
+private const val VIEW_RESIZE_MILLIS = 300
 
 @Composable
 private fun PeriodGrid(
@@ -167,17 +200,22 @@ private fun CalendarHeader(
     val locale = LocalConfiguration.current.locales[0]
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.fillMaxWidth()) {
         val backToToday = stringResource(R.string.calendar_back_to_today)
-        Text(
-            text = shown.label(locale),
-            style = MaterialTheme.typography.titleLarge.copy(fontSize = 15.sp),
-            color = MaterialTheme.colorScheme.onSurface,
+        Crossfade(
+            targetState = shown.label(locale),
+            label = "calendar label",
             modifier = Modifier
                 .weight(1f)
                 .clickable(onClickLabel = backToToday, role = Role.Button) {
                     onPeriodChange(CalendarPeriod.of(period.view, today))
                 }
                 .padding(horizontal = Dimens.space4, vertical = Dimens.space12),
-        )
+        ) { label ->
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = 15.sp),
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
         SegmentedToggle(
             options = listOf(
                 CalendarView.WEEK to stringResource(R.string.calendar_week),

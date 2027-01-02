@@ -41,6 +41,12 @@ android {
     androidResources {
         generateLocaleConfig = true
     }
+    // The language can be switched in the app, so Play must install every language, not only the device's.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
 }
 
 room {

@@ -19,17 +19,34 @@ object AppLanguage {
     private const val PREFS = "app_language"
     private const val KEY_TAG = "tag"
 
-    /** Switches the app to [tag] ("en", "ru") and recreates the screen. */
+    /** Set just before an Android 11–12 recreate for a switch, so the new screen fades in. */
+    @Volatile
+    private var recreatedForSwitch = false
+
+    fun consumeRecreatedForSwitch(): Boolean = recreatedForSwitch.also { recreatedForSwitch = false }
+
+    /** Switches the app to [tag] ("en", "ru"); on Android 11–12 the screen is recreated. */
     @SuppressLint("ApplySharedPref")
     fun set(activity: Activity, tag: String) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            // The system recreates the activity with the new configuration.
+            // The activity handles the locale change itself (manifest configChanges): no recreate.
             activity.getSystemService(LocaleManager::class.java).applicationLocales = LocaleList.forLanguageTags(tag)
         } else {
             // Read back in attachBaseContext right away, so it has to be on disk before recreate().
             activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit(commit = true) { putString(KEY_TAG, tag) }
+            recreatedForSwitch = true
             activity.recreate()
         }
+    }
+
+    /**
+     * On Android 11–12 the activity handles locale changes itself, so a system language change would
+     * replace the picked language; true when that happened and the activity should be recreated.
+     */
+    fun overriddenBy(context: Context, config: Configuration): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return false
+        val tag = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_TAG, null) ?: return false
+        return config.locales[0].language != Locale.forLanguageTag(tag).language
     }
 
     /** For attachBaseContext: [base] in the picked language on Android 11–12, unchanged otherwise. */

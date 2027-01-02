@@ -2,13 +2,18 @@ package com.example.dogtracker.ui
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -33,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -88,13 +94,41 @@ private enum class TopLevelDestination(
 /** Tabs with the voice bar above the navigation (the mockups show it on Today and History). */
 private val voiceTabs = setOf(TopLevelDestination.TODAY, TopLevelDestination.HISTORY)
 
-// Material "fade through" for switching between top-level tabs.
-private const val FADE_OUT_MILLIS = 90
-private const val FADE_IN_MILLIS = 210
-private val tabEnter: EnterTransition =
-    fadeIn(tween(FADE_IN_MILLIS, delayMillis = FADE_OUT_MILLIS)) +
-        scaleIn(tween(FADE_IN_MILLIS, delayMillis = FADE_OUT_MILLIS), initialScale = 0.96f)
-private val tabExit: ExitTransition = fadeOut(tween(FADE_OUT_MILLIS))
+// Switching tabs: the new screen fades in over the old one while both drift a little toward
+// the side of the tab that was picked (Material "shared axis X", with a crossfade instead of a blank gap).
+private const val TAB_SLIDE_MILLIS = 320
+private const val TAB_FADE_IN_MILLIS = 260
+private const val TAB_FADE_OUT_MILLIS = 200
+private const val TAB_SLIDE_FRACTION = 12
+
+private fun NavBackStackEntry.tabIndex() =
+    TopLevelDestination.entries.indexOfFirst { tab -> destination.hierarchy.any { it.hasRoute(tab.route::class) } }
+
+/** 1 when moving to a tab on the right, -1 to the left. */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.tabDirection() =
+    if (targetState.tabIndex() >= initialState.tabIndex()) 1 else -1
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.tabEnter(): EnterTransition {
+    val direction = tabDirection()
+    return fadeIn(tween(TAB_FADE_IN_MILLIS, easing = LinearOutSlowInEasing)) +
+        slideInHorizontally(tween(TAB_SLIDE_MILLIS, easing = FastOutSlowInEasing)) { direction * it / TAB_SLIDE_FRACTION }
+}
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.tabExit(): ExitTransition {
+    val direction = tabDirection()
+    return fadeOut(tween(TAB_FADE_OUT_MILLIS, easing = FastOutLinearInEasing)) +
+        slideOutHorizontally(tween(TAB_SLIDE_MILLIS, easing = FastOutSlowInEasing)) { -direction * it / TAB_SLIDE_FRACTION }
+}
+
+/** Screens get their own background so the crossfade doesn't show one screen's text through the other's. */
+@Composable
+private fun TabScreen(content: @Composable () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+    ) { content() }
+}
 
 @Composable
 fun DogTrackerApp(
@@ -182,19 +216,21 @@ private fun BoxScope.MainTabs(
         modifier = Modifier
             .fillMaxSize()
             .statusBarsPadding(),
-        enterTransition = { tabEnter },
-        exitTransition = { tabExit },
-        popEnterTransition = { tabEnter },
-        popExitTransition = { tabExit },
+        enterTransition = { tabEnter() },
+        exitTransition = { tabExit() },
+        popEnterTransition = { tabEnter() },
+        popExitTransition = { tabExit() },
     ) {
         composable<TodayRoute> {
-            TodayScreen(contentPadding = voiceContentPadding, snackbarHostState = snackbarHostState)
+            TabScreen { TodayScreen(contentPadding = voiceContentPadding, snackbarHostState = snackbarHostState) }
         }
         composable<HistoryRoute> {
-            HistoryScreen(contentPadding = voiceContentPadding, snackbarHostState = snackbarHostState)
+            TabScreen { HistoryScreen(contentPadding = voiceContentPadding, snackbarHostState = snackbarHostState) }
         }
         composable<DogRoute> {
-            DogScreen(contentPadding = contentPadding, onRecordWeight = onVoice, snackbarHostState = snackbarHostState)
+            TabScreen {
+                DogScreen(contentPadding = contentPadding, onRecordWeight = onVoice, snackbarHostState = snackbarHostState)
+            }
         }
     }
 
