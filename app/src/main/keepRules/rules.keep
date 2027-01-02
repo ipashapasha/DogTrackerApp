@@ -1,12 +1,15 @@
-# Add project specific R8 rules here.
-# AGP will combine all keep rule files in src/main/keepRules to pass to R8
-#
-# For more details, see
-#   https://d.android.com/r/tools/r8/keep-rules
+# Keep rules for R8, merged by AGP from every file in src/main/keepRules.
+# R8 optimizes and renames the app's code and the Jetpack/Kotlin libraries (packageScope in
+# app/build.gradle.kts); libraries bring their own rules (Room, WorkManager, Glance,
+# kotlinx.serialization). What's below is what the app itself stores by name.
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# WorkManager saves each scheduled worker's class name in its database, and AppWorkerFactory
+# matches on it. A renamed worker would leave work scheduled by an earlier version (the daily
+# reminder, a snooze, the nightly widget refresh) without a class to run.
+-keepnames class * extends androidx.work.ListenableWorker
+
+# Enum names are written to the database (Room's enum columns) and to backup files; readers
+# from other versions look them up by name.
+-keepclassmembers,allowoptimization enum com.example.dogtracker.data.db.** {
+    <fields>;
+}

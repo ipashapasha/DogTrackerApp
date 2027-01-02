@@ -29,9 +29,18 @@ android {
             enableUnitTestCoverage = true
         }
         release {
+            // Phones are ARM; the x86 builds of ML Kit's native libraries (for Intel emulators and
+            // Chromebooks) were a third of the APK. Debug builds keep every ABI.
+            ndk {
+                abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+            }
+            // The app's own code and the Jetpack/Kotlin libraries; keep rules in src/main/keepRules.
+            // Google's ML Kit and Play services code ships already optimized: reprocessing it broke
+            // text recognition in the scan (a static field of ML Kit read as null; keeping it from
+            // being renamed instead made recognition hang), so it's left out.
             optimization {
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+                packageScope = setOf("com.example.dogtracker.**", "androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
     }
