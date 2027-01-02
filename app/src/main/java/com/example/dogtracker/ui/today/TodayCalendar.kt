@@ -17,12 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -41,7 +36,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -60,10 +54,10 @@ import com.example.dogtracker.domain.calendar.DayMark
 import com.example.dogtracker.domain.calendar.MAX_MARKS_PER_DAY
 import com.example.dogtracker.domain.calendar.MarkStatus
 import com.example.dogtracker.domain.calendar.label
-import com.example.dogtracker.domain.calendar.shift
 import com.example.dogtracker.domain.calendar.switchTo
 import com.example.dogtracker.ui.components.categoryColor
 import com.example.dogtracker.ui.components.categoryName
+import com.example.dogtracker.ui.components.SegmentedToggle
 import com.example.dogtracker.ui.theme.DogShapes
 import com.example.dogtracker.ui.theme.DogTrackerTheme
 import com.example.dogtracker.ui.theme.Dimens
@@ -75,7 +69,7 @@ import java.time.format.TextStyle
 /**
  * The week/month calendar on Today (docs/calendar.md). The period is hoisted so it survives
  * rotation; [names] gives procedure names by id for TalkBack. Tapping a day does nothing yet.
- * Periods are pager pages that follow the finger; the arrows and the label slide the pager too.
+ * Periods are pager pages that follow the finger; tapping the label slides the pager back to today.
  */
 @Composable
 fun TodayCalendar(
@@ -100,7 +94,7 @@ fun TodayCalendar(
                     if (page != currentPeriod.index) currentOnChange(CalendarPeriod.at(view, page))
                 }
             }
-            // The arrows and the label change the period; slide to it.
+            // The label (back to today) and the toggle change the period; slide to it.
             LaunchedEffect(period.index) {
                 if (pagerState.currentPage != period.index) pagerState.animateScrollToPage(period.index)
             }
@@ -161,7 +155,7 @@ private fun PeriodGrid(
     }
 }
 
-/** [period] is where the arrows and the toggle start from; [shown] is the page under the finger mid-swipe. */
+/** [period] is where the toggle and the label start from; [shown] is the page under the finger mid-swipe. */
 @Composable
 private fun CalendarHeader(
     period: CalendarPeriod,
@@ -171,7 +165,6 @@ private fun CalendarHeader(
     modifier: Modifier = Modifier,
 ) {
     val locale = LocalConfiguration.current.locales[0]
-    val week = period.view == CalendarView.WEEK
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.fillMaxWidth()) {
         val backToToday = stringResource(R.string.calendar_back_to_today)
         Text(
@@ -185,52 +178,14 @@ private fun CalendarHeader(
                 }
                 .padding(horizontal = Dimens.space4, vertical = Dimens.space12),
         )
-        ViewToggle(
+        SegmentedToggle(
+            options = listOf(
+                CalendarView.WEEK to stringResource(R.string.calendar_week),
+                CalendarView.MONTH to stringResource(R.string.calendar_month),
+            ),
             selected = period.view,
             onSelect = { view -> onPeriodChange(period.switchTo(view, today)) },
         )
-        IconButton(onClick = { onPeriodChange(period.shift(-1)) }) {
-            Icon(
-                painterResource(R.drawable.ic_chevron_left),
-                contentDescription = stringResource(if (week) R.string.calendar_previous_week else R.string.calendar_previous_month),
-                modifier = Modifier.size(20.dp),
-            )
-        }
-        IconButton(onClick = { onPeriodChange(period.shift(1)) }) {
-            Icon(
-                painterResource(R.drawable.ic_chevron_right),
-                contentDescription = stringResource(if (week) R.string.calendar_next_week else R.string.calendar_next_month),
-                modifier = Modifier.size(20.dp),
-            )
-        }
-    }
-}
-
-/** "Неделя / Месяц": a track with the selected segment raised on it. */
-@Composable
-private fun ViewToggle(selected: CalendarView, onSelect: (CalendarView) -> Unit) {
-    Row(
-        modifier = Modifier
-            .background(DogTrackerTheme.extendedColors.segmentedTrack, RoundedCornerShape(12.dp))
-            .padding(3.dp)
-            .selectableGroup(),
-    ) {
-        listOf(CalendarView.WEEK to R.string.calendar_week, CalendarView.MONTH to R.string.calendar_month).forEach { (view, label) ->
-            val isSelected = view == selected
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = if (isSelected) MaterialTheme.colorScheme.surface else Color.Transparent,
-                shadowElevation = if (isSelected) 1.dp else 0.dp,
-                modifier = Modifier.selectable(selected = isSelected, role = Role.Tab) { onSelect(view) },
-            ) {
-                Text(
-                    text = stringResource(label),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
-                    color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = Dimens.space8),
-                )
-            }
-        }
     }
 }
 

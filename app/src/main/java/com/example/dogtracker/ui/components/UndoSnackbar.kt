@@ -77,14 +77,14 @@ fun <T : Any> UndoSnackbarEffect(
     }
 }
 
-/** Dark "Записал: …" bar with a green check and an "Отменить" action. */
+/** "Записал: …" on a card-colored bar, with a green check and an "Отменить" action. */
 @Composable
 fun UndoSnackbar(data: SnackbarData, modifier: Modifier = Modifier) {
     Snackbar(
         modifier = modifier.padding(horizontal = Dimens.screenEdge, vertical = Dimens.space8),
         shape = DogShapes.field,
-        containerColor = MaterialTheme.colorScheme.inverseSurface,
-        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         action = data.visuals.actionLabel?.let { label ->
             {
                 TextButton(onClick = data::performAction) {
@@ -92,7 +92,7 @@ fun UndoSnackbar(data: SnackbarData, modifier: Modifier = Modifier) {
                         text = label,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.inversePrimary,
+                        color = MaterialTheme.colorScheme.primary,
                     )
                 }
             }
@@ -105,7 +105,7 @@ fun UndoSnackbar(data: SnackbarData, modifier: Modifier = Modifier) {
             Icon(
                 painter = painterResource(R.drawable.ic_check),
                 contentDescription = null,
-                tint = DogTrackerTheme.extendedColors.inversePositive,
+                tint = DogTrackerTheme.extendedColors.positive,
             )
             Text(data.visuals.message, style = MaterialTheme.typography.bodyLarge)
         }

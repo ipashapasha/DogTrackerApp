@@ -189,6 +189,9 @@
     <string name="history_weight_field">Вес</string>
     <string name="history_note_field">Текст заметки</string>
     <string name="procedure_note">Заметка</string>
+    <string name="app_language">Язык приложения</string>
+    <string name="language_en" translatable="false">Eng</string>
+    <string name="language_ru" translatable="false">Рус</string>
     <string name="procedure_note_hint">Например: новый шампунь</string>
     <string name="history_save">Сохранить</string>
     <string name="dog_unnamed">Ваш питомец</string>
@@ -278,10 +281,6 @@
     <string name="category_weight">Вес</string>
     <string name="calendar_week">Неделя</string>
     <string name="calendar_month">Месяц</string>
-    <string name="calendar_previous_week">Предыдущая неделя</string>
-    <string name="calendar_next_week">Следующая неделя</string>
-    <string name="calendar_previous_month">Предыдущий месяц</string>
-    <string name="calendar_next_month">Следующий месяц</string>
     <string name="calendar_back_to_today">Вернуться к сегодняшнему дню</string>
     <string name="calendar_status_done">сделано</string>
     <string name="calendar_status_planned">запланировано</string>

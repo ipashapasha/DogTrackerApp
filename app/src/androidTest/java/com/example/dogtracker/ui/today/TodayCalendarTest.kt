@@ -7,7 +7,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -79,7 +78,7 @@ class TodayCalendarTest {
         rule.onNodeWithText(january.label(locale)).assertExists()
         rule.onNodeWithText(context.getString(R.string.category_meds)).assertDoesNotExist()
 
-        rule.onNodeWithContentDescription(context.getString(R.string.calendar_next_month)).performClick()
+        rule.onNode(hasContentDescription(day(LocalDate.of(2027, 1, 14)))).performTouchInput { swipeLeft(startX = right, endX = left - width * 4) }
         rule.onNodeWithText(january.shift(1).label(locale)).assertExists()
 
         // Tapping the period label goes back to today's month.
@@ -88,16 +87,13 @@ class TodayCalendarTest {
     }
 
     @Test
-    fun arrowsAndSwipesPageByWeek() {
-        rule.onNodeWithContentDescription(context.getString(R.string.calendar_previous_week)).performClick()
+    fun swipesPageByWeekWithoutArrows() {
+        rule.onNode(hasContentDescription(day(LocalDate.of(2026, 12, 29)))).performTouchInput { swipeRight(startX = left, endX = right + width * 4) }
         rule.onNodeWithText(week.shift(-1).label(locale)).assertExists()
 
         // The days follow the finger; a swipe left across the row settles on the next week.
         rule.onNode(hasContentDescription(day(LocalDate.of(2026, 12, 23)))).performTouchInput { swipeLeft(startX = right, endX = left - width * 4) }
         rule.onNodeWithText(week.label(locale)).assertExists()
         rule.onNode(hasContentDescription(context.getString(R.string.calendar_today, day(today)))).assertExists()
-
-        rule.onNode(hasContentDescription(day(LocalDate.of(2026, 12, 29)))).performTouchInput { swipeRight(startX = left, endX = right + width * 4) }
-        rule.onNodeWithText(week.shift(-1).label(locale)).assertExists()
     }
 }

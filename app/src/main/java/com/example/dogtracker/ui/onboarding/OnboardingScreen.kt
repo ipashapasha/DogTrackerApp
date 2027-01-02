@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.dogtracker.R
+import com.example.dogtracker.ui.components.LanguageToggle
 import com.example.dogtracker.ui.components.procedureName
 import com.example.dogtracker.ui.components.rememberShortDateFormatter
 import com.example.dogtracker.ui.dog.ProfileForm
@@ -92,6 +93,7 @@ fun OnboardingScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
+                LanguageToggle()
                 TextButton(onClick = viewModel::skip) { Text(stringResource(R.string.onboarding_skip)) }
             }
             Spacer(Modifier.height(Dimens.space16))

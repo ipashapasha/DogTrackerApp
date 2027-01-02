@@ -66,6 +66,7 @@ import com.example.dogtracker.data.db.BuiltInProcedure
 import com.example.dogtracker.data.db.Dog
 import com.example.dogtracker.data.db.ProcedureType
 import com.example.dogtracker.ui.components.DogAvatar
+import com.example.dogtracker.ui.components.LanguageToggle
 import com.example.dogtracker.ui.components.SectionHeader
 import com.example.dogtracker.ui.components.WeightChart
 import com.example.dogtracker.ui.components.birthDateText
@@ -198,6 +199,8 @@ fun DogContent(
         }
         Spacer(Modifier.height(Dimens.space4))
         ProcedureList(state.procedures, onEditProcedure)
+        Spacer(Modifier.height(Dimens.space24))
+        LanguageCard()
         Spacer(Modifier.height(Dimens.space24))
         BackupButton(onSaveBackup)
         TextButton(
@@ -392,6 +395,26 @@ private fun DogContentPreview() {
 private const val BACKUP_MIME = "application/json"
 
 /** The dashed "Сохранить копию в файл" button from the mockup. */
+@Composable
+private fun LanguageCard() {
+    Surface(shape = DogShapes.card, color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .heightIn(min = 64.dp)
+                .padding(horizontal = Dimens.cardPadding, vertical = Dimens.space12),
+        ) {
+            Text(
+                text = stringResource(R.string.app_language),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
+            )
+            LanguageToggle()
+        }
+    }
+}
+
 @Composable
 private fun BackupButton(onClick: () -> Unit) {
     val outline = MaterialTheme.colorScheme.outline
