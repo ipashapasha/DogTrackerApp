@@ -1,5 +1,13 @@
 package com.example.dogtracker.ui.onboarding
 
+import com.example.dogtracker.parser.passport.TreatmentDraft
+import com.example.dogtracker.parser.passport.PassportDraft
+import com.example.dogtracker.parser.passport.Found
+import com.example.dogtracker.parser.ProcedureKind
+import com.example.dogtracker.parser.Confidence
+import com.example.dogtracker.domain.passport.PassportReview
+import com.example.dogtracker.data.repo.PassportImportRepository
+import com.example.dogtracker.data.db.Dog
 import com.example.dogtracker.data.db.BuiltInProcedure
 import com.example.dogtracker.data.db.EventKind
 import com.example.dogtracker.data.db.EventSource
@@ -57,6 +65,7 @@ class OnboardingViewModelTest {
             RecordRepository(dogs, daos.procedureTypeDao, daos.eventDao, { now }, { ZoneOffset.UTC }),
             ParserContextRepository(dogs, daos.procedureTypeDao, daos.eventDao, { now }, { ZoneOffset.UTC }),
             settings,
+            PassportImportRepository(dogs, daos.procedureTypeDao, daos.eventDao, { now }, { ZoneOffset.UTC }),
             flowOf(today),
             { now },
         ) { ZoneOffset.UTC }
@@ -89,7 +98,7 @@ class OnboardingViewModelTest {
         assertEquals(LocalDate.of(2023, 3, 1), form.birthDate)
         assertFalse(form.birthDayKnown)
         assertEquals(18_400, form.weightGrams)
-        assertEquals(ProfileField.entries.toSet(), form.voiceFilled.toSet())
+        assertEquals(setOf(ProfileField.NAME, ProfileField.BREED, ProfileField.BIRTH, ProfileField.WEIGHT), form.voiceFilled.toSet())
 
         // A second phrase changes only what it says.
         say(CaptureMode.PROFILE, "Бим")
@@ -105,8 +114,8 @@ class OnboardingViewModelTest {
         advanceUntilIdle()
 
         val rows = viewModel.uiState.value.rows.associateBy { it.type.id }
-        assertEquals(LastDone(today.minusDays(7), byVoice = true), rows[fleaTickId]!!.lastDone)
-        assertEquals(LastDone(today.minusDays(1), byVoice = true), rows[nailsId]!!.lastDone)
+        assertEquals(LastDone(today.minusDays(7), EventSource.VOICE), rows[fleaTickId]!!.lastDone)
+        assertEquals(LastDone(today.minusDays(1), EventSource.VOICE), rows[nailsId]!!.lastDone)
 
         viewModel.setLastDone(nailsId, null)
         advanceUntilIdle()
@@ -165,6 +174,76 @@ class OnboardingViewModelTest {
         val nails = daos.events.value.single { it.kind == EventKind.PROCEDURE }
         assertEquals(now, nails.at)
         assertEquals(EventSource.TAP, nails.source)
+    }
+
+    private val vaccineId = 3L
+    private val dewormId = 2L
+
+    private fun scan() = PassportReview.from(
+        PassportDraft(
+            breed = Found("Австралийская овчарка", Confidence.HIGH, 0),
+            chipNumber = Found("643094100012345", Confidence.HIGH, 1),
+            treatments = listOf(
+                TreatmentDraft(ProcedureKind.VACCINE, "Nobivac Rabies", LocalDate.of(2025, 1, 20), 2025, 2),
+                TreatmentDraft(ProcedureKind.VACCINE, "Nobivac Rabies", LocalDate.of(2026, 1, 18), 2026, 2),
+                TreatmentDraft(ProcedureKind.DEWORM, "Milbemax", LocalDate.of(2026, 11, 3), 2026, 3),
+            ),
+        ),
+        Dog(id = 1),
+        emptyMap(),
+        today,
+    )
+
+    @Test
+    fun `a passport scan fills the form and each procedure's latest date`() = runTest {
+        advanceUntilIdle()
+        viewModel.applyScan(scan())
+        advanceUntilIdle()
+
+        val form = viewModel.form
+        assertEquals("Австралийская овчарка", form.breed)
+        assertEquals("643 094 100 012 345", form.chipNumber)
+        assertEquals(setOf(ProfileField.BREED, ProfileField.CHIP), form.scanFilled.toSet())
+        val rows = viewModel.uiState.value.rows.associateBy { it.type.id }
+        assertEquals(LastDone(LocalDate.of(2026, 1, 18), EventSource.SCAN), rows[vaccineId]!!.lastDone)
+        assertEquals(LastDone(LocalDate.of(2026, 11, 3), EventSource.SCAN), rows[dewormId]!!.lastDone)
+        assertNull(rows[nailsId]!!.lastDone)
+    }
+
+    @Test
+    fun `finishing after a scan saves the passport's history once`() = runTest {
+        advanceUntilIdle()
+        viewModel.form.name = "Арчи"
+        viewModel.applyScan(scan())
+        advanceUntilIdle()
+
+        viewModel.finish()
+        advanceUntilIdle()
+
+        val dog = daos.dogs.value.single()
+        assertEquals("Арчи", dog.name)
+        assertEquals("643094100012345", dog.chipNumber)
+        val events = daos.events.value.filter { it.kind == EventKind.PROCEDURE }
+        // Both vaccinations and the dewormer, from the passport; no extra "last done" mark.
+        assertEquals(3, events.size)
+        assertTrue(events.all { it.source == EventSource.SCAN })
+    }
+
+    @Test
+    fun `a last-done date changed after the scan replaces that procedure's passport history`() = runTest {
+        advanceUntilIdle()
+        viewModel.form.name = "Арчи"
+        viewModel.applyScan(scan())
+        viewModel.setLastDone(vaccineId, today.minusDays(3))
+        viewModel.setLastDone(dewormId, null)
+        advanceUntilIdle()
+
+        viewModel.finish()
+        advanceUntilIdle()
+
+        val events = daos.events.value.filter { it.kind == EventKind.PROCEDURE }
+        assertEquals(listOf(EventSource.TAP), events.map { it.source })
+        assertEquals(vaccineId, events.single().procedureTypeId)
     }
 
     @Test

@@ -60,8 +60,8 @@ class ScanReviewContentTest {
         ),
     )
 
-    private fun show(review: PassportReview, saving: Boolean = false) {
-        rule.setContent { DogTrackerTheme { ScanReviewContent(review, saving, actions) } }
+    private fun show(review: PassportReview, saving: Boolean = false, fillsForm: Boolean = false) {
+        rule.setContent { DogTrackerTheme { ScanReviewContent(review, saving, actions, fillsForm = fillsForm) } }
     }
 
     private fun review() = PassportReview.from(
@@ -138,5 +138,13 @@ class ScanReviewContentTest {
         rule.onNodeWithText(string(R.string.scan_review_save)).assertIsNotEnabled()
         rule.onNodeWithText(string(R.string.scan_recognized_back)).assertIsNotEnabled()
         assertEquals(emptyList<String>(), events)
+    }
+
+    @Test
+    fun fromOnboardingTheButtonFillsTheForm() {
+        show(review(), fillsForm = true)
+        rule.onNodeWithText(string(R.string.scan_review_save)).assertDoesNotExist()
+        rule.onNodeWithText(string(R.string.scan_review_fill)).performClick()
+        assertEquals(listOf("save"), events)
     }
 }

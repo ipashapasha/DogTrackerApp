@@ -171,10 +171,11 @@ private fun ProfileStep(viewModel: OnboardingViewModel, state: OnboardingUiState
     Spacer(Modifier.height(Dimens.space16))
     YouSaidCard(state.phrase)
     ProfileForm(viewModel.form, showWeight = true)
-    if (viewModel.form.voiceFilled.isNotEmpty()) {
+    val form = viewModel.form
+    if (form.voiceFilled.isNotEmpty() || form.scanFilled.isNotEmpty()) {
         Spacer(Modifier.height(Dimens.space8))
         Text(
-            text = stringResource(R.string.onboarding_voice_hint),
+            text = stringResource(if (form.scanFilled.isNotEmpty()) R.string.onboarding_scan_hint else R.string.onboarding_voice_hint),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -210,7 +211,7 @@ private fun LastDoneStep(state: OnboardingUiState, onDate: (typeId: Long, LocalD
                         // Filled by voice: the accent color, like the voice-filled fields on step 1.
                         color = when {
                             done == null -> MaterialTheme.colorScheme.onSurfaceVariant
-                            done.byVoice -> MaterialTheme.colorScheme.primary
+                            done.filledIn -> MaterialTheme.colorScheme.primary
                             else -> MaterialTheme.colorScheme.onSurface
                         },
                     )

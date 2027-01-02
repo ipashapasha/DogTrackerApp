@@ -275,7 +275,7 @@ fun ScanContent(
 
     (state.phase as? ScanPhase.Review)?.let { phase ->
         Box(modifier.fillMaxSize()) {
-            ScanReviewContent(phase.review, phase.saving, actions)
+            ScanReviewContent(phase.review, phase.saving, actions, fillsForm = state.origin == ScanOrigin.ONBOARDING)
             state.message?.let { message ->
                 MessageBanner(message, actions.onMessageShown, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 64.dp))
             }

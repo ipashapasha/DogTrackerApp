@@ -12,8 +12,11 @@ import com.example.dogtracker.data.db.ProcedureType
 import com.example.dogtracker.data.repo.DogRepository
 import com.example.dogtracker.data.repo.EventRepository
 import com.example.dogtracker.data.repo.ParserContextRepository
+import com.example.dogtracker.data.repo.PassportImportRepository
 import com.example.dogtracker.data.repo.RecordRepository
 import com.example.dogtracker.data.settings.SettingsRepository
+import com.example.dogtracker.domain.passport.PassportField
+import com.example.dogtracker.domain.passport.PassportReview
 import com.example.dogtracker.domain.profile.PetIdentifiers
 import com.example.dogtracker.parser.DraftKind
 import com.example.dogtracker.parser.Lang
@@ -40,8 +43,14 @@ import java.util.Locale
 
 enum class OnboardingStep { PROFILE, LAST_DONE }
 
-/** When a procedure was last done, as said or picked during onboarding; null = "не помню". */
-data class LastDone(val date: LocalDate, val byVoice: Boolean)
+/**
+ * When a procedure was last done: said (VOICE), picked (TAP) or read from the passport (SCAN)
+ * during onboarding; no entry = "не помню".
+ */
+data class LastDone(val date: LocalDate, val source: EventSource) {
+    /** Filled in by voice or the scan rather than picked: shown in the accent color. */
+    val filledIn get() = source != EventSource.TAP
+}
 
 data class LastDoneRow(val type: ProcedureType, val lastDone: LastDone?)
 
@@ -59,6 +68,7 @@ class OnboardingViewModel(
     records: RecordRepository,
     private val parserContexts: ParserContextRepository,
     private val settingsRepository: SettingsRepository,
+    private val passportImports: PassportImportRepository,
     currentDate: Flow<LocalDate>,
     private val now: () -> Instant,
     private val zone: () -> ZoneId,
@@ -70,6 +80,9 @@ class OnboardingViewModel(
     private val step = MutableStateFlow(OnboardingStep.PROFILE)
     private val phrase = MutableStateFlow<String?>(null)
     private val lastDone = MutableStateFlow<Map<Long, LastDone>>(emptyMap())
+
+    /** The vaccinations and treatments of a passport scan, saved with the profile on "Готово". */
+    private var scanned: PassportReview? = null
 
     /** Null while loading; true until the profile has a name or onboarding was skipped. */
     val show: StateFlow<Boolean?> = combine(settingsRepository.onboardingDone, dogRepository.observeDog()) { done, dog ->
@@ -124,11 +137,51 @@ class OnboardingViewModel(
         val found = parses[best].drafts
             .filter { it.kind == DraftKind.PROCEDURE && !it.at.toLocalDate().isAfter(context.today) }
             .mapNotNull { draft -> draft.procedure?.let { RecordRepository.resolve(it, types) }?.let { it.id to draft.at.toLocalDate() } }
-        lastDone.update { current -> current + found.associate { (id, date) -> id to LastDone(date, byVoice = true) } }
+        lastDone.update { current -> current + found.associate { (id, date) -> id to LastDone(date, EventSource.VOICE) } }
     }
 
     fun setLastDone(typeId: Long, date: LocalDate?) = lastDone.update { current ->
-        if (date == null) current - typeId else current + (typeId to LastDone(date, byVoice = false))
+        if (date == null) current - typeId else current + (typeId to LastDone(date, EventSource.TAP))
+    }
+
+    /**
+     * A checked passport scan: its profile fields fill the form (marked as filled), and each
+     * procedure's latest treatment becomes its "last done" on step 2. The whole history is
+     * saved on "Готово".
+     */
+    fun applyScan(review: PassportReview) {
+        review.fieldsToApply.forEach { field ->
+            when (field.field) {
+                PassportField.NAME -> form.name = field.value
+                PassportField.BREED -> form.breed = field.value
+                PassportField.BIRTH_DATE -> {
+                    form.birthDate = LocalDate.parse(field.value)
+                    form.birthDayKnown = true
+                }
+                PassportField.CHIP -> form.chipNumber = PetIdentifiers.displayChip(field.value)
+                PassportField.TATTOO -> form.tattooNumber = field.value
+            }
+            form.voiceFilled -= field.field.formField()
+            form.scanFilled += field.field.formField()
+        }
+        scanned = review
+        val types = uiState.value.rows.map { it.type }
+        val latest = review.treatmentsToSave
+            .groupBy { it.kind }
+            .mapValues { (_, treatments) -> treatments.maxOf { it.date!! } }
+        lastDone.update { current ->
+            current + latest.mapNotNull { (kind, date) ->
+                types.firstOrNull { it.builtIn?.name == kind.name }?.let { it.id to LastDone(date, EventSource.SCAN) }
+            }
+        }
+    }
+
+    private fun PassportField.formField() = when (this) {
+        PassportField.NAME -> ProfileField.NAME
+        PassportField.BREED -> ProfileField.BREED
+        PassportField.BIRTH_DATE -> ProfileField.BIRTH
+        PassportField.CHIP -> ProfileField.CHIP
+        PassportField.TATTOO -> ProfileField.TATTOO
     }
 
     fun next() {
@@ -166,10 +219,21 @@ class OnboardingViewModel(
                 eventRepository.addWeight(grams, if (ProfileField.WEIGHT in form.voiceFilled) EventSource.VOICE else EventSource.TEXT)
             }
             val today = now().atZone(zone()).toLocalDate()
-            lastDone.value.forEach { (typeId, done) ->
+            // The passport's history of the procedures whose step-2 date is still the scanned one;
+            // a date changed or cleared there means the user knows better.
+            scanned?.let { review ->
+                val types = uiState.value.rows.associate { it.type.id to it.type }
+                val keptKinds = lastDone.value
+                    .filterValues { it.source == EventSource.SCAN }
+                    .keys.mapNotNull { types[it]?.builtIn?.name }
+                    .toSet()
+                val history = review.treatmentsToSave.filter { it.kind.name in keptKinds }
+                if (history.isNotEmpty()) passportImports.import(review.copy(fields = emptyList(), treatments = history))
+            }
+            lastDone.value.filterValues { it.source != EventSource.SCAN }.forEach { (typeId, done) ->
                 // A past day at noon; today keeps the current time.
                 val at = if (done.date == today) now() else done.date.atTime(LocalTime.NOON).atZone(zone()).toInstant()
-                eventRepository.markProcedureDone(typeId, if (done.byVoice) EventSource.VOICE else EventSource.TAP, at)
+                eventRepository.markProcedureDone(typeId, done.source, at)
             }
             settingsRepository.setOnboardingDone()
         }
@@ -185,6 +249,7 @@ class OnboardingViewModel(
                     container.recordRepository,
                     container.parserContextRepository,
                     container.settingsRepository,
+                    container.passportImportRepository,
                     container.currentDate,
                     container.now,
                     container.zone,

@@ -46,9 +46,12 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-enum class ProfileField { NAME, BREED, BIRTH, WEIGHT }
+enum class ProfileField { NAME, BREED, BIRTH, WEIGHT, CHIP, TATTOO }
 
-/** Editable profile fields; [voiceFilled] marks the ones a phrase filled (blue border until edited). */
+/**
+ * Editable profile fields. [voiceFilled] and [scanFilled] mark the ones a phrase or the passport
+ * scan filled: they get a blue border until edited.
+ */
 class ProfileFormState(
     name: String = "",
     breed: String = "",
@@ -66,6 +69,15 @@ class ProfileFormState(
     var chipNumber by mutableStateOf(chipNumber)
     var tattooNumber by mutableStateOf(tattooNumber)
     val voiceFilled = mutableStateSetOf<ProfileField>()
+    val scanFilled = mutableStateSetOf<ProfileField>()
+
+    fun filled(field: ProfileField) = field in voiceFilled || field in scanFilled
+
+    /** Typed over: no longer what the voice or the scan gave. */
+    fun edited(field: ProfileField) {
+        voiceFilled -= field
+        scanFilled -= field
+    }
 
     val weightGrams: Int?
         get() = parseKgToGrams(weight)
@@ -91,23 +103,23 @@ fun ProfileForm(state: ProfileFormState, showWeight: Boolean, modifier: Modifier
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Dimens.space12)) {
         ProfileTextField(
             value = state.name,
-            onValueChange = { state.name = it; state.voiceFilled -= ProfileField.NAME },
+            onValueChange = { state.name = it; state.edited(ProfileField.NAME) },
             label = stringResource(R.string.profile_name),
-            voiceFilled = ProfileField.NAME in state.voiceFilled,
+            highlighted = state.filled(ProfileField.NAME),
             capitalization = KeyboardCapitalization.Words,
         )
         ProfileTextField(
             value = state.breed,
-            onValueChange = { state.breed = it; state.voiceFilled -= ProfileField.BREED },
+            onValueChange = { state.breed = it; state.edited(ProfileField.BREED) },
             label = stringResource(R.string.profile_breed),
-            voiceFilled = ProfileField.BREED in state.voiceFilled,
+            highlighted = state.filled(ProfileField.BREED),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(Dimens.space12)) {
             ProfileTextField(
                 value = birthDateText(state.birthDate, state.birthDayKnown).orEmpty(),
                 onValueChange = {},
                 label = stringResource(R.string.profile_birth),
-                voiceFilled = ProfileField.BIRTH in state.voiceFilled,
+                highlighted = state.filled(ProfileField.BIRTH),
                 readOnly = true,
                 onClick = { pickingBirth = true },
                 modifier = Modifier.weight(1f),
@@ -115,9 +127,9 @@ fun ProfileForm(state: ProfileFormState, showWeight: Boolean, modifier: Modifier
             if (showWeight) {
                 ProfileTextField(
                     value = state.weight,
-                    onValueChange = { state.weight = it; state.voiceFilled -= ProfileField.WEIGHT },
+                    onValueChange = { state.weight = it; state.edited(ProfileField.WEIGHT) },
                     label = stringResource(R.string.profile_weight),
-                    voiceFilled = ProfileField.WEIGHT in state.voiceFilled,
+                    highlighted = state.filled(ProfileField.WEIGHT),
                     suffix = stringResource(R.string.voice_kg),
                     keyboardType = KeyboardType.Decimal,
                     isError = state.weight.isNotBlank() && state.weightGrams == null,
@@ -132,7 +144,7 @@ fun ProfileForm(state: ProfileFormState, showWeight: Boolean, modifier: Modifier
                     .heightIn(min = Dimens.minTouchTarget)
                     .toggleable(value = !state.birthDayKnown, role = Role.Checkbox) {
                         state.birthDayKnown = !state.birthDayKnown
-                        state.voiceFilled -= ProfileField.BIRTH
+                        state.edited(ProfileField.BIRTH)
                     },
             ) {
                 Checkbox(checked = !state.birthDayKnown, onCheckedChange = null)
@@ -146,16 +158,16 @@ fun ProfileForm(state: ProfileFormState, showWeight: Boolean, modifier: Modifier
         // From the passport; optional.
         ProfileTextField(
             value = state.chipNumber,
-            onValueChange = { state.chipNumber = it },
+            onValueChange = { state.chipNumber = it; state.edited(ProfileField.CHIP) },
             label = stringResource(R.string.profile_chip),
-            voiceFilled = false,
+            highlighted = state.filled(ProfileField.CHIP),
             keyboardType = KeyboardType.Number,
         )
         ProfileTextField(
             value = state.tattooNumber,
-            onValueChange = { state.tattooNumber = it },
+            onValueChange = { state.tattooNumber = it; state.edited(ProfileField.TATTOO) },
             label = stringResource(R.string.profile_tattoo),
-            voiceFilled = false,
+            highlighted = state.filled(ProfileField.TATTOO),
             capitalization = KeyboardCapitalization.Characters,
         )
     }
@@ -164,7 +176,7 @@ fun ProfileForm(state: ProfileFormState, showWeight: Boolean, modifier: Modifier
             initial = state.birthDate,
             onPicked = {
                 state.birthDate = if (state.birthDayKnown) it else it.withDayOfMonth(1)
-                state.voiceFilled -= ProfileField.BIRTH
+                state.edited(ProfileField.BIRTH)
                 pickingBirth = false
             },
             onDismiss = { pickingBirth = false },
@@ -172,13 +184,13 @@ fun ProfileForm(state: ProfileFormState, showWeight: Boolean, modifier: Modifier
     }
 }
 
-/** VoiceFilledField: an outlined field whose border is the accent color while it holds what a phrase filled. */
+/** An outlined field whose border is the accent color while it holds what a phrase or the scan filled. */
 @Composable
 private fun ProfileTextField(
     value: String,
     onValueChange: (String) -> Unit,
     label: String,
-    voiceFilled: Boolean,
+    highlighted: Boolean,
     modifier: Modifier = Modifier,
     readOnly: Boolean = false,
     onClick: (() -> Unit)? = null,
@@ -208,7 +220,7 @@ private fun ProfileTextField(
         interactionSource = interactions,
         shape = DogShapes.field,
         colors = OutlinedTextFieldDefaults.colors(
-            unfocusedBorderColor = if (voiceFilled) colors.primary else colors.outlineVariant,
+            unfocusedBorderColor = if (highlighted) colors.primary else colors.outlineVariant,
             unfocusedContainerColor = colors.surface,
             focusedContainerColor = colors.surface,
         ),

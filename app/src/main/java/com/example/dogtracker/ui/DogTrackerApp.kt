@@ -153,6 +153,9 @@ fun DogTrackerApp(
             onboardingViewModel.onPhrase(phrase, currentLocale.toLang())
         }
     }
+    LaunchedEffect(scanViewModel, onboardingViewModel) {
+        scanViewModel.handOffs.collect(onboardingViewModel::applyScan)
+    }
 
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()

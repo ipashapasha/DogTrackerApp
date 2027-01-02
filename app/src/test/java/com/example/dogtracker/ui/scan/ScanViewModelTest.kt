@@ -19,6 +19,7 @@ import com.example.dogtracker.testing.FakeSettingsRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -292,6 +293,28 @@ class ScanViewModelTest {
         advanceUntilIdle()
         assertTrue(daos.events.value.isEmpty())
         assertNull(viewModel.importMessage.value)
+    }
+
+    @Test
+    fun `a review from onboarding goes to its form instead of being saved`() = runTest {
+        viewModel.open(ScanOrigin.ONBOARDING)
+        viewModel.onPicked(listOf("content://a"))
+        advanceUntilIdle()
+        viewModel.recognize(Lang.RU)
+        advanceUntilIdle()
+        val review = (state().phase as ScanPhase.Review).review
+        viewModel.editTreatment(review.treatments[0].id, ProcedureKind.VACCINE, "Nobivac Rabies", LocalDate.of(2026, 3, 14))
+        advanceUntilIdle()
+        val handOffs = mutableListOf<com.example.dogtracker.domain.passport.PassportReview>()
+        backgroundScope.launch(kotlinx.coroutines.test.UnconfinedTestDispatcher(testScheduler)) { viewModel.handOffs.collect { handOffs += it } }
+
+        viewModel.saveReview()
+        advanceUntilIdle()
+
+        assertEquals(LocalDate.of(2026, 3, 14), handOffs.single().treatmentsToSave.single().date)
+        assertTrue(daos.events.value.isEmpty())
+        assertNull(viewModel.importMessage.value)
+        assertFalse(state().isOpen)
     }
 
     @Test

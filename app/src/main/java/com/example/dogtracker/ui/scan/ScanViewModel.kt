@@ -23,10 +23,13 @@ import com.example.dogtracker.scan.PageSource
 import com.example.dogtracker.scan.PageStore
 import com.example.dogtracker.scan.ScanPage
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -34,7 +37,7 @@ import java.io.File
 import java.time.LocalDate
 import kotlin.coroutines.cancellation.CancellationException
 
-/** Where the scan was opened from; onboarding will fill its form with the result (step E6). */
+/** Where the scan was opened from; from onboarding, the result fills its form (see [ScanViewModel.handOffs]). */
 enum class ScanOrigin { PET, ONBOARDING }
 
 /** A one-time message on the scan screen. */
@@ -89,6 +92,10 @@ class ScanViewModel(
 
     private val _importMessage = MutableStateFlow<PassportImportMessage?>(null)
     val importMessage: StateFlow<PassportImportMessage?> = _importMessage
+
+    /** A review checked during onboarding: it fills the onboarding form instead of being saved here. */
+    private val _handOffs = Channel<PassportReview>(Channel.BUFFERED)
+    val handOffs: Flow<PassportReview> = _handOffs.receiveAsFlow()
 
     val uiState: StateFlow<ScanUiState> =
         combine(session, settingsRepository.cameraPermissionAsked) { state, asked -> state.copy(cameraPermissionAsked = asked) }
@@ -183,10 +190,18 @@ class ScanViewModel(
     fun editTreatment(id: Int, kind: ProcedureKind, drug: String, date: LocalDate?) =
         editReview { PassportReviewEdits.editTreatment(it, id, kind, drug, date, recorded) }
 
-    /** Saves what's checked in one go and closes the scan; the app offers an undo. */
+    /**
+     * Saves what's checked in one go and closes the scan; the app offers an undo. Opened from
+     * onboarding, the review goes to its form instead and is saved with the profile there.
+     */
     fun saveReview() {
         val phase = session.value.phase as? ScanPhase.Review ?: return
         if (phase.saving || !phase.review.canSave) return
+        if (session.value.origin == ScanOrigin.ONBOARDING) {
+            _handOffs.trySend(phase.review)
+            close()
+            return
+        }
         session.update { it.copy(phase = phase.copy(saving = true)) }
         viewModelScope.launch {
             try {

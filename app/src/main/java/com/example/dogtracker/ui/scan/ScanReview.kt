@@ -72,7 +72,14 @@ private val treatmentKinds = listOf(ProcedureKind.VACCINE, ProcedureKind.DEWORM,
  * one would be replaced) and vaccinations and treatments. Tapping a row corrects it.
  */
 @Composable
-fun ScanReviewContent(review: PassportReview, saving: Boolean, actions: ScanActions, modifier: Modifier = Modifier) {
+fun ScanReviewContent(
+    review: PassportReview,
+    saving: Boolean,
+    actions: ScanActions,
+    modifier: Modifier = Modifier,
+    /** From onboarding the review fills its form ("Заполнить") rather than saving. */
+    fillsForm: Boolean = false,
+) {
     var editingField by rememberSaveable { mutableStateOf<PassportField?>(null) }
     var editingTreatment by rememberSaveable { mutableStateOf<Int?>(null) }
 
@@ -143,7 +150,7 @@ fun ScanReviewContent(review: PassportReview, saving: Boolean, actions: ScanActi
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = Dimens.minTouchTarget),
-            ) { Text(stringResource(R.string.scan_review_save)) }
+            ) { Text(stringResource(if (fillsForm) R.string.scan_review_fill else R.string.scan_review_save)) }
         }
     }
 

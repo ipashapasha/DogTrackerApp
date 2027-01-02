@@ -293,6 +293,7 @@
     <string name="scan_review_already">уже записано</string>
     <string name="scan_review_pick_date">укажите дату</string>
     <string name="scan_review_save">Сохранить</string>
+    <string name="scan_review_fill">Заполнить</string>
     <string name="scan_treatment_title">Запись из паспорта</string>
     <string name="scan_message_import_failed">Не удалось сохранить. Попробуйте ещё раз.</string>
     <string name="scan_imported_profile">Профиль обновлён по паспорту</string>
@@ -317,6 +318,7 @@
     <string name="onboarding_profile_body">Скажите одной фразой кличку, породу, возраст и вес. Можно и по отдельности.</string>
     <string name="onboarding_you_said">Вы сказали</string>
     <string name="onboarding_voice_hint">Синяя рамка: поле заполнено голосом. Нажмите, чтобы исправить.</string>
+    <string name="onboarding_scan_hint">Синяя рамка: поле заполнено по паспорту. Проверьте и поправьте, если нужно.</string>
     <string name="onboarding_next">Дальше: процедуры</string>
     <string name="onboarding_privacy">Речь распознаётся на телефоне. Аккаунт не нужен.</string>
     <string name="onboarding_speak">Рассказать голосом</string>
