@@ -4,6 +4,12 @@ An offline Android app for looking after your pet. You say what you did ("gave a
 
 The app needs no account and has no network access at all (it doesn't even hold the INTERNET permission). Speech and passport photos are recognized on the phone; audio and photos are never stored or sent anywhere.
 
+## Download
+
+The first alpha, **[TellTail v0.1.alpha](https://github.com/ipashapasha/TellTail/releases/tag/v0.1.alpha)**: download [TellTail-v0.1.alpha.apk](https://github.com/ipashapasha/TellTail/releases/download/v0.1.alpha/TellTail-v0.1.alpha.apk) and open it on an Android 11+ phone (allow installing apps from your browser or file manager when asked).
+
+This is an early test build, signed with a development key: a later version signed with the release key won't install over it, so it will need to be uninstalled first. Save a backup to a file before that to keep your records.
+
 ## Features
 
 - **Voice input.** Say a phrase in Russian or English; a built-in parser turns it into records, with dates ("три дня назад", "last Monday", "14 марта"), weights ("18 и 6", "восемнадцать шестьсот", "41 pounds") and drug names.
