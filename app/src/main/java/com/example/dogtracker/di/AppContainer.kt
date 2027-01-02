@@ -23,13 +23,15 @@ import com.example.dogtracker.scan.MlKitPageRecognizer
 import com.example.dogtracker.scan.OcrDumps
 import com.example.dogtracker.widget.WidgetRefreshScheduler
 import com.example.dogtracker.widget.WidgetUpdater
+import com.example.dogtracker.widget.updateWidgets
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlinx.coroutines.flow.map
 
 /** Hand-written dependency container (no Hilt in the MVP). One instance lives in the Application. */
 class AppContainer(context: Context) {
@@ -56,7 +58,8 @@ class AppContainer(context: Context) {
         database.procedureTypeDao(),
         database.eventDao(),
         database.planDao(),
-        zone,
+        shareScope = applicationScope,
+        zone = zone,
     )
 
     val parserContextRepository = ParserContextRepository(
@@ -96,9 +99,15 @@ class AppContainer(context: Context) {
 
     val backupRepository = BackupRepository(context.contentResolver, database.backupDao(), photoStore, now)
 
-    val widgetRepository = WidgetRepository(scheduleRepository, dogRepository, database.eventDao(), now, zone)
+    val widgetRepository = WidgetRepository(scheduleRepository, currentDate)
 
-    val widgetUpdater = WidgetUpdater(context, widgetRepository, currentDate, applicationScope)
+    // Room's invalidation signal for the tables the widgets read: no query runs until a redraw needs one.
+    val widgetUpdater = WidgetUpdater(
+        changes = database.invalidationTracker.createFlow("events", "plans", "procedure_types").map { },
+        currentDate = currentDate,
+        scope = applicationScope,
+        redraw = { updateWidgets(context) },
+    )
 
     val widgetRefreshScheduler = WidgetRefreshScheduler(context, now, zone)
 

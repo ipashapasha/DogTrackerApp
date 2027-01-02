@@ -2,6 +2,8 @@ package com.example.dogtracker.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -35,6 +37,7 @@ import com.example.dogtracker.R
 import com.example.dogtracker.domain.widget.NextEvent
 import com.example.dogtracker.ui.components.ShortDateFormatter
 import com.example.dogtracker.ui.components.procedureName
+import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 
 /** What the 2×2 widget says, worked out in the app's language before composing. */
@@ -102,11 +105,15 @@ class NextEventWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val container = (context.applicationContext as DogTrackerApplication).container
-        val today = container.now().atZone(container.zone()).toLocalDate()
-        val text = NextEventText.from(context, container.widgetRepository.nextEvent(), today)
-        val micLabel = context.getString(R.string.widget_record_voice)
-        provideContent { NextEventContent(context, text, micLabel) }
+        val next = (context.applicationContext as DogTrackerApplication).container.widgetRepository.observeNextEvent()
+        // Loaded before composing, so the widget never shows an empty frame.
+        val initial = next.first()
+        provideContent {
+            // Observed rather than read once: a session outlives the update that started it.
+            val state by next.collectAsState(initial)
+            // Texts are made while composing, so an update after a language switch redraws them in the new one.
+            NextEventContent(context, NextEventText.from(context, state.event, state.today), context.getString(R.string.widget_record_voice))
+        }
     }
 }
 

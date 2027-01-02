@@ -3,8 +3,14 @@ package com.example.dogtracker.data.repo
 import com.example.dogtracker.data.db.BuiltInProcedure
 import com.example.dogtracker.data.db.CareCategory
 import com.example.dogtracker.data.db.ProcedureType
+import com.example.dogtracker.domain.calendar.CalendarPeriod
+import com.example.dogtracker.domain.calendar.CalendarView
 import com.example.dogtracker.testing.FakeDaos
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -64,5 +70,46 @@ class ScheduleRepositoryTest {
         repository.markReminded(listOf(2), at)
 
         assertEquals(listOf(null, at), daos.types.value.sortedBy { it.id }.map { it.lastReminderAt })
+    }
+
+    @Test
+    fun `observers share one schedule instead of querying it each`() = runTest {
+        val shared = ScheduleRepository(DogRepository(daos.dogDao), daos.procedureTypeDao, daos.eventDao, daos.planDao, backgroundScope) { ZoneOffset.UTC }
+        val today = LocalDate.of(2027, 1, 2)
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        // Today, the calendar and a widget redraw, all at once.
+        backgroundScope.launch(dispatcher) { shared.observeDueItems().collect {} }
+        backgroundScope.launch(dispatcher) { shared.observeDueItems().collect {} }
+        backgroundScope.launch(dispatcher) { shared.observeDayMarks(CalendarPeriod.of(CalendarView.WEEK, today), today).collect {} }
+        runCurrent()
+
+        assertEquals(1, daos.plans.subscriptionCount.value)
+        assertEquals(1, daos.types.subscriptionCount.value)
+    }
+
+    @Test
+    fun `a shared schedule doesn't hand a late observer stale data`() = runTest {
+        val shared = ScheduleRepository(DogRepository(daos.dogDao), daos.procedureTypeDao, daos.eventDao, daos.planDao, backgroundScope) { ZoneOffset.UTC }
+        daos.types.value = listOf(ProcedureType(id = 1, dogId = 1, builtIn = BuiltInProcedure.BATH, intervalDays = 21))
+        assertEquals(1, shared.observeDueItems().first().size)
+
+        // Everyone left long enough ago for the sharing to stop; then the data changed.
+        advanceTimeBy(10_000)
+        daos.types.value = daos.types.value + ProcedureType(id = 2, dogId = 1, builtIn = BuiltInProcedure.NAILS, intervalDays = 28)
+
+        assertEquals(2, shared.observeDueItems().first().size)
+    }
+
+    @Test
+    fun `a read right after a write sees it, even while the schedule is shared`() = runTest {
+        val shared = ScheduleRepository(DogRepository(daos.dogDao), daos.procedureTypeDao, daos.eventDao, daos.planDao, backgroundScope) { ZoneOffset.UTC }
+        daos.types.value = listOf(ProcedureType(id = 1, dogId = 1, builtIn = BuiltInProcedure.BATH, intervalDays = 21))
+        backgroundScope.launch { shared.observeDueItems().collect {} }
+        runCurrent()
+
+        // The voice sheet saves a record and at once asks for the next due dates.
+        daos.types.value = daos.types.value + ProcedureType(id = 2, dogId = 1, builtIn = BuiltInProcedure.NAILS, intervalDays = 28)
+
+        assertEquals(2, shared.currentDueItems().size)
     }
 }

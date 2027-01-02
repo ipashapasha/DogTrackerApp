@@ -1,5 +1,7 @@
 package com.example.dogtracker.widget
 
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import androidx.glance.appwidget.updateAll
 import androidx.work.CoroutineWorker
@@ -8,44 +10,62 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
-import com.example.dogtracker.data.repo.WidgetRepository
 import com.example.dogtracker.reminders.delayUntilNextRun
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 
-/** Redraws both home screen widgets with fresh data. */
+/** Whether any of the app's widgets is on a home screen. */
+fun hasWidgets(context: Context): Boolean {
+    val manager = AppWidgetManager.getInstance(context)
+    return listOf(NextEventWidgetReceiver::class.java, CalendarWidgetReceiver::class.java).any { receiver ->
+        manager.getAppWidgetIds(ComponentName(context, receiver)).isNotEmpty()
+    }
+}
+
+/** Redraws both home screen widgets with fresh data; nothing at all when none is placed. */
 suspend fun updateWidgets(context: Context) {
+    if (!hasWidgets(context)) return
     NextEventWidget().updateAll(context)
     CalendarWidget().updateAll(context)
 }
 
 /**
- * Keeps the widgets current while the app's process runs: after every record, edit or delete, and
- * when the day changes. Its first emission also refreshes them at process start, e.g. after an
- * app update, when they'd otherwise wait on a loading placeholder.
+ * Keeps the widgets current while the app's process runs: after every write to the tables they
+ * read ([changes]), when the day changes, and when [redrawNow] is asked (a language switch). Its
+ * first emission also refreshes them at process start, e.g. after an app update, when they'd
+ * otherwise wait on a loading placeholder.
  */
 class WidgetUpdater(
-    private val context: Context,
-    private val repository: WidgetRepository,
+    private val changes: Flow<Unit>,
     private val currentDate: Flow<LocalDate>,
     private val scope: CoroutineScope,
+    private val redraw: suspend () -> Unit,
 ) {
+    private val requests = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
     @OptIn(FlowPreview::class)
     fun start() {
         scope.launch {
-            combine(repository.observeChanges(), currentDate) { _, _ -> }
+            merge(combine(changes, currentDate) { _, _ -> }, requests)
                 // A phrase can save several records at once: one redraw for all of them.
                 .debounce(DEBOUNCE_MILLIS)
-                .collect { updateWidgets(context) }
+                .collect { redraw() }
         }
+    }
+
+    fun redrawNow() {
+        requests.tryEmit(Unit)
     }
 
     private companion object {

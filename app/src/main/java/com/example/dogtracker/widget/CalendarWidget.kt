@@ -2,6 +2,7 @@ package com.example.dogtracker.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -43,6 +44,7 @@ import com.example.dogtracker.domain.widget.TwoWeeks
 import com.example.dogtracker.domain.widget.WidgetDay
 import com.example.dogtracker.ui.components.categoryName
 import com.example.dogtracker.ui.components.procedureName
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import java.time.DayOfWeek
 import java.time.format.DateTimeFormatter
@@ -102,10 +104,16 @@ class CalendarWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val container = (context.applicationContext as DogTrackerApplication).container
-        val names = container.recordRepository.observeProcedureTypes().first().associate { it.id to procedureName(context, it) }
-        val text = CalendarText.from(context, container.widgetRepository.twoWeeks(), names)
-        val micLabel = context.getString(R.string.widget_record_voice)
-        provideContent { CalendarContent(context, text, micLabel) }
+        val calendar = combine(container.widgetRepository.observeTwoWeeks(), container.recordRepository.observeProcedureTypes(), ::Pair)
+        // Loaded before composing, so the widget never shows an empty frame.
+        val initial = calendar.first()
+        provideContent {
+            // Observed rather than read once: a session outlives the update that started it.
+            val (weeks, types) = calendar.collectAsState(initial).value
+            // Texts are made while composing, so an update after a language switch redraws them in the new one.
+            val names = types.associate { it.id to procedureName(context, it) }
+            CalendarContent(context, CalendarText.from(context, weeks, names), context.getString(R.string.widget_record_voice))
+        }
     }
 }
 

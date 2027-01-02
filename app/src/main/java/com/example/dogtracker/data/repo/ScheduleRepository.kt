@@ -9,11 +9,15 @@ import com.example.dogtracker.data.db.ProcedureTypeDao
 import com.example.dogtracker.domain.calendar.CalendarPeriod
 import com.example.dogtracker.domain.calendar.DayMark
 import com.example.dogtracker.domain.calendar.DayMarks
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -23,22 +27,41 @@ class ScheduleRepository(
     private val procedureTypeDao: ProcedureTypeDao,
     private val eventDao: EventDao,
     private val planDao: PlanDao,
+    /**
+     * Where the schedule is computed once for all its observers (Today, the calendar, the widgets,
+     * reminders) instead of once each; null computes it per observer, as tests do.
+     */
+    shareScope: CoroutineScope? = null,
     private val zone: () -> ZoneId,
 ) {
-    /** Every procedure type with its next due date, soonest first, never-done ones last. */
+    /** The due items and the open plans they came from. */
+    private class Schedule(val dueItems: List<DueItem>, val openPlans: List<Plan>)
+
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun observeDueItems(): Flow<List<DueItem>> =
-        dogRepository.observeDogId().flatMapLatest { dogId ->
+    private val freshSchedule: Flow<Schedule> = dogRepository.observeDogId()
+        .flatMapLatest { dogId ->
             combine(
                 procedureTypeDao.observeAll(dogId),
                 eventDao.observeLastProcedureEvents(dogId),
                 planDao.observeOpen(dogId),
             ) { types, lastEvents, plans ->
-                DueCalculator.calculate(types, lastEvents, plans, zone())
+                Schedule(DueCalculator.calculate(types, lastEvents, plans, zone()), plans)
             }
         }
 
-    suspend fun currentDueItems(): List<DueItem> = observeDueItems().first()
+    // Stops a while after the last observer leaves and forgets the value, so a later one never starts from stale data.
+    private val schedule: Flow<Schedule> = shareScope
+        ?.let { freshSchedule.shareIn(it, SharingStarted.WhileSubscribed(SHARE_TIMEOUT_MILLIS, replayExpirationMillis = 0), replay = 1) }
+        ?: freshSchedule
+
+    /** Every procedure type with its next due date, soonest first, never-done ones last. */
+    fun observeDueItems(): Flow<List<DueItem>> = schedule.map { it.dueItems }
+
+    /**
+     * Read from the database, not the shared schedule: right after a write the shared value can
+     * still be the one from before it (Room re-emits a moment later), and callers ask exactly then.
+     */
+    suspend fun currentDueItems(): List<DueItem> = freshSchedule.first().dueItems
 
     /** Calendar marks for the days of [period] (see [DayMarks.build]). */
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -51,11 +74,11 @@ class ScheduleRepository(
                     period.start.atStartOfDay(zone).toInstant(),
                     period.end.plusDays(1).atStartOfDay(zone).toInstant(),
                 ),
-                procedureTypeDao.observeAll(dogId),
-                observeDueItems(),
-                planDao.observeOpen(dogId),
-            ) { events, types, dueItems, plans ->
-                DayMarks.build(period, today, events, types, dueItems, plans, zone)
+                schedule,
+            ) { events, schedule ->
+                // Every procedure type has a due item, so the types come with them.
+                val types = schedule.dueItems.map { it.procedureType }
+                DayMarks.build(period, today, events, types, schedule.dueItems, schedule.openPlans, zone)
             }
         }
 
@@ -96,6 +119,7 @@ class ScheduleRepository(
 
     companion object {
         private const val MIN_KEYWORD_LENGTH = 3
+        private const val SHARE_TIMEOUT_MILLIS = 5_000L
 
         /** "Чистка ушей" → ["чистка", "ушей"]; short words like "от" would match too much. */
         fun keywordsFor(name: String): List<String> =
