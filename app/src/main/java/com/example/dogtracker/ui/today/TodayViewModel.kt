@@ -15,6 +15,7 @@ import com.example.dogtracker.data.repo.ScheduleRepository
 import com.example.dogtracker.data.settings.SettingsRepository
 import com.example.dogtracker.domain.calendar.CalendarPeriod
 import com.example.dogtracker.domain.calendar.DayMark
+import com.example.dogtracker.domain.calendar.withNeighbors
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -70,11 +71,14 @@ class TodayViewModel(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** Marks for the calendar's current period; updates when records, due dates or the day change. */
+    /**
+     * Marks for the calendar's current period and its neighbors (shown while swiping to them);
+     * updates when records, due dates or the day change.
+     */
     @OptIn(ExperimentalCoroutinesApi::class)
     val calendarMarks: StateFlow<Map<LocalDate, List<DayMark>>> =
         combine(calendarPeriod.filterNotNull(), currentDate, ::Pair)
-            .flatMapLatest { (period, today) -> scheduleRepository.observeDayMarks(period, today) }
+            .flatMapLatest { (period, today) -> scheduleRepository.observeDayMarks(period.withNeighbors(), today) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** The screen keeps the period (it survives rotation there) and tells the ViewModel what it shows. */

@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.dogtracker.R
@@ -91,7 +92,12 @@ class TodayCalendarTest {
         rule.onNodeWithContentDescription(context.getString(R.string.calendar_previous_week)).performClick()
         rule.onNodeWithText(week.shift(-1).label(locale)).assertExists()
 
-        rule.onNodeWithText(week.shift(-1).label(locale)).performTouchInput { swipeLeft() }
+        // The days follow the finger; a swipe left across the row settles on the next week.
+        rule.onNode(hasContentDescription(day(LocalDate.of(2026, 12, 23)))).performTouchInput { swipeLeft(startX = right, endX = left - width * 4) }
         rule.onNodeWithText(week.label(locale)).assertExists()
+        rule.onNode(hasContentDescription(context.getString(R.string.calendar_today, day(today)))).assertExists()
+
+        rule.onNode(hasContentDescription(day(LocalDate.of(2026, 12, 29)))).performTouchInput { swipeRight(startX = left, endX = right + width * 4) }
+        rule.onNodeWithText(week.shift(-1).label(locale)).assertExists()
     }
 }

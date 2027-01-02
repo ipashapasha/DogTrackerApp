@@ -3,6 +3,7 @@ package com.example.dogtracker.domain.calendar
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
@@ -27,7 +28,24 @@ data class CalendarPeriod(
     /** A month view also shows the ends of the neighboring months; those days are dimmed. */
     fun isInMainMonth(date: LocalDate) = view == CalendarView.WEEK || date.month == anchor.month
 
+    /** The position among all periods of this view, counted from the first one in 1970 (a pager page). */
+    val index: Int
+        get() = when (view) {
+            CalendarView.WEEK -> ChronoUnit.WEEKS.between(FIRST_MONDAY, anchor).toInt()
+            CalendarView.MONTH -> ChronoUnit.MONTHS.between(FIRST_MONDAY.withDayOfMonth(1), anchor).toInt()
+        }
+
     companion object {
+        /** Indexes count from here rather than from today, so a period keeps its page when the day changes. */
+        private val FIRST_MONDAY: LocalDate = LocalDate.of(1970, 1, 5)
+        private val LAST_DAY: LocalDate = LocalDate.of(2100, 12, 31)
+
+        /** The period of [view] at [index]; the inverse of [CalendarPeriod.index]. */
+        fun at(view: CalendarView, index: Int): CalendarPeriod = of(view, FIRST_MONDAY).shift(index)
+
+        /** How many periods of [view] there are, up to the end of 2100. */
+        fun count(view: CalendarView): Int = of(view, LAST_DAY).index + 1
+
         /** The period of [view] that contains [date]. Weeks start on Monday. */
         fun of(view: CalendarView, date: LocalDate): CalendarPeriod = when (view) {
             CalendarView.WEEK -> {
@@ -52,6 +70,9 @@ fun CalendarPeriod.shift(steps: Int): CalendarPeriod = when (view) {
     CalendarView.WEEK -> CalendarPeriod.of(view, anchor.plusWeeks(steps.toLong()))
     CalendarView.MONTH -> CalendarPeriod.of(view, anchor.plusMonths(steps.toLong()))
 }
+
+/** This period widened by a period on each side, so a neighbor's marks are ready while swiping to it. */
+fun CalendarPeriod.withNeighbors(): CalendarPeriod = copy(start = shift(-1).start, end = shift(1).end)
 
 /**
  * Month → week: the week with today if this month has it, else the week with the 1st.

@@ -195,6 +195,8 @@ class TodayViewModelTest {
         viewModel.showCalendarPeriod(CalendarPeriod.of(CalendarView.WEEK, today))
         advanceUntilIdle()
         assertEquals(MarkStatus.OVERDUE, viewModel.calendarMarks.value.getValue(LocalDate.of(2026, 12, 30)).single().status)
+        // Next week's marks come along, ready for a swipe.
+        assertEquals(MarkStatus.PLANNED, viewModel.calendarMarks.value.getValue(LocalDate.of(2027, 1, 5)).single().status)
 
         viewModel.markDone(fleaTick)
         advanceUntilIdle()

@@ -82,4 +82,28 @@ class CalendarPeriodTest {
         val lateMarch = CalendarPeriod.of(CalendarView.WEEK, LocalDate.of(2027, 3, 30))
         assertEquals(LocalDate.of(2027, 4, 1), lateMarch.switchTo(CalendarView.MONTH, today).anchor)
     }
+
+    @Test
+    fun `a period's index survives the round trip and doesn't depend on today`() {
+        val week = CalendarPeriod.of(CalendarView.WEEK, today)
+        val month = CalendarPeriod.of(CalendarView.MONTH, today)
+        assertEquals(week, CalendarPeriod.at(CalendarView.WEEK, week.index))
+        assertEquals(month, CalendarPeriod.at(CalendarView.MONTH, month.index))
+        assertEquals(week.index + 1, week.shift(1).index)
+        assertEquals(month.index - 1, month.shift(-1).index)
+        assertEquals(0, CalendarPeriod.at(CalendarView.MONTH, 0).index)
+        assertTrue(month.index < CalendarPeriod.count(CalendarView.MONTH))
+    }
+
+    @Test
+    fun `with neighbors covers the previous and next period`() {
+        val week = CalendarPeriod.of(CalendarView.WEEK, today).withNeighbors()
+        assertEquals(LocalDate.of(2026, 12, 21), week.start)
+        assertEquals(LocalDate.of(2027, 1, 10), week.end)
+
+        val january = CalendarPeriod.of(CalendarView.MONTH, today).withNeighbors()
+        // December 2026 starts on Tuesday 1 Dec; February 2027 ends on Sunday 28 Feb.
+        assertEquals(LocalDate.of(2026, 11, 30), january.start)
+        assertEquals(LocalDate.of(2027, 2, 28), january.end)
+    }
 }

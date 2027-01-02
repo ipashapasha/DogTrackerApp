@@ -1,9 +1,9 @@
 package com.example.dogtracker.ui.today
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -25,8 +27,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -35,9 +40,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -68,14 +71,11 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
-import kotlin.math.abs
-
-/** Swipe this far sideways to go to the next or previous period. */
-private val SwipeThreshold = 56.dp
 
 /**
  * The week/month calendar on Today (docs/calendar.md). The period is hoisted so it survives
  * rotation; [names] gives procedure names by id for TalkBack. Tapping a day does nothing yet.
+ * Periods are pager pages that follow the finger; the arrows and the label slide the pager too.
  */
 @Composable
 fun TodayCalendar(
@@ -88,38 +88,47 @@ fun TodayCalendar(
 ) {
     val currentPeriod by rememberUpdatedState(period)
     val currentOnChange by rememberUpdatedState(onPeriodChange)
-    val threshold = with(LocalDensity.current) { SwipeThreshold.toPx() }
 
     Surface(shape = DogShapes.card, color = MaterialTheme.colorScheme.surface, modifier = modifier.fillMaxWidth()) {
-        Column(
-            Modifier
-                .padding(start = 10.dp, end = 10.dp, top = Dimens.space12, bottom = Dimens.space12)
-                .pointerInput(Unit) {
-                    var drag = 0f
-                    detectHorizontalDragGestures(
-                        onDragStart = { drag = 0f },
-                        onDragEnd = {
-                            if (abs(drag) > threshold) currentOnChange(currentPeriod.shift(if (drag < 0) 1 else -1))
-                        },
-                    ) { _, amount -> drag += amount }
-                },
-        ) {
-            CalendarHeader(period, today, onPeriodChange)
-            Spacer(Modifier.height(Dimens.space12))
-            WeekdayRow()
-            Spacer(Modifier.height(Dimens.space4))
-            period.days.chunked(7).forEach { week ->
-                Row(Modifier.fillMaxWidth()) {
-                    week.forEach { date ->
-                        DayCell(
-                            date = date,
-                            period = period,
-                            today = today,
-                            marks = marks[date].orEmpty(),
-                            names = names,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
+        // Weeks and months are paged separately, so each view gets its own pager.
+        key(period.view) {
+            val view = period.view
+            val pagerState = rememberPagerState(initialPage = period.index) { CalendarPeriod.count(view) }
+            // The page a swipe settles on becomes the period (and so loads the marks around it).
+            LaunchedEffect(pagerState) {
+                snapshotFlow { pagerState.settledPage }.collect { page ->
+                    if (page != currentPeriod.index) currentOnChange(CalendarPeriod.at(view, page))
+                }
+            }
+            // The arrows and the label change the period; slide to it.
+            LaunchedEffect(period.index) {
+                if (pagerState.currentPage != period.index) pagerState.animateScrollToPage(period.index)
+            }
+
+            // Months have 4 to 6 rows: the card grows and shrinks smoothly instead of jumping.
+            Column(
+                Modifier
+                    .animateContentSize()
+                    .padding(vertical = Dimens.space12),
+            ) {
+                val edges = Modifier.padding(horizontal = 10.dp)
+                CalendarHeader(
+                    period = period,
+                    shown = CalendarPeriod.at(view, pagerState.currentPage),
+                    today = today,
+                    onPeriodChange = onPeriodChange,
+                    modifier = edges,
+                )
+                Spacer(Modifier.height(Dimens.space12))
+                WeekdayRow(edges)
+                Spacer(Modifier.height(Dimens.space4))
+                HorizontalPager(
+                    state = pagerState,
+                    verticalAlignment = Alignment.Top,
+                    pageSpacing = Dimens.space16,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { page ->
+                    PeriodGrid(CalendarPeriod.at(view, page), today, marks, names, edges)
                 }
             }
         }
@@ -127,13 +136,46 @@ fun TodayCalendar(
 }
 
 @Composable
-private fun CalendarHeader(period: CalendarPeriod, today: LocalDate, onPeriodChange: (CalendarPeriod) -> Unit) {
+private fun PeriodGrid(
+    period: CalendarPeriod,
+    today: LocalDate,
+    marks: Map<LocalDate, List<DayMark>>,
+    names: Map<Long, String>,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.fillMaxWidth()) {
+        period.days.chunked(7).forEach { week ->
+            Row(Modifier.fillMaxWidth()) {
+                week.forEach { date ->
+                    DayCell(
+                        date = date,
+                        period = period,
+                        today = today,
+                        marks = marks[date].orEmpty(),
+                        names = names,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** [period] is where the arrows and the toggle start from; [shown] is the page under the finger mid-swipe. */
+@Composable
+private fun CalendarHeader(
+    period: CalendarPeriod,
+    shown: CalendarPeriod,
+    today: LocalDate,
+    onPeriodChange: (CalendarPeriod) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val locale = LocalConfiguration.current.locales[0]
     val week = period.view == CalendarView.WEEK
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.fillMaxWidth()) {
         val backToToday = stringResource(R.string.calendar_back_to_today)
         Text(
-            text = period.label(locale),
+            text = shown.label(locale),
             style = MaterialTheme.typography.titleLarge.copy(fontSize = 15.sp),
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
@@ -193,9 +235,9 @@ private fun ViewToggle(selected: CalendarView, onSelect: (CalendarView) -> Unit)
 }
 
 @Composable
-private fun WeekdayRow() {
+private fun WeekdayRow(modifier: Modifier = Modifier) {
     val locale = LocalConfiguration.current.locales[0]
-    Row(Modifier.fillMaxWidth()) {
+    Row(modifier.fillMaxWidth()) {
         DayOfWeek.entries.forEach { day ->
             Text(
                 text = day.getDisplayName(TextStyle.SHORT_STANDALONE, locale).replaceFirstChar { it.titlecase(locale) },
