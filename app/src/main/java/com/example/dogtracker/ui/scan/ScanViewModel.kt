@@ -345,6 +345,15 @@ class ScanViewModel(
         recognition?.cancel()
         session.value = ScanUiState()
         viewModelScope.launch { pageStore.clear() }
+        releaseRecognition()
+    }
+
+    override fun onCleared() = releaseRecognition()
+
+    /** ML Kit's models and the on-device model's connection aren't needed until the next scan. */
+    private fun releaseRecognition() {
+        recognizer.release()
+        handwriting.release()
     }
 
     /** Stores [sources] in order; the first replaces the page being retaken, the rest are added. */

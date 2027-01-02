@@ -85,4 +85,18 @@ class MlKitPageRecognizerTest {
         val permissions = info.requestedPermissions.orEmpty().toList()
         assertTrue("$permissions", android.Manifest.permission.INTERNET !in permissions)
     }
+
+    @Test
+    fun recognizesAgainAfterBeingReleased() = runBlocking {
+        val page = page()
+        val recognizer = MlKitPageRecognizer()
+        val first = recognizer.recognize(page)
+        // A scan closed: the models are freed, and the next scan sets them up again.
+        recognizer.release()
+        val second = recognizer.recognize(page)
+        File(page.path).delete()
+
+        assertEquals(first.lines.map { it.text }, second.lines.map { it.text })
+        assertEquals(listOf("64309810001234"), second.barcodes)
+    }
 }

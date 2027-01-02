@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,7 +38,9 @@ import java.time.format.FormatStyle
 fun rememberDogPhoto(photo: String?, size: Dp): ImageBitmap? {
     val store = (LocalContext.current.applicationContext as DogTrackerApplication).container.photoStore
     val px = with(LocalDensity.current) { size.roundToPx() }
-    val bitmap by produceState<ImageBitmap?>(null, photo, px) {
+    // Shown right away when it's decoded already (the same avatar on another tab), so it doesn't blink.
+    val cached = remember(photo, px) { photo?.let { store.cached(it, px)?.asImageBitmap() } }
+    val bitmap by produceState(cached, photo, px) {
         value = photo?.let { store.load(it, px)?.asImageBitmap() }
     }
     return bitmap
@@ -81,11 +84,13 @@ fun birthDateText(dog: Dog): String? = birthDateText(dog.birthDate, dog.birthDay
 fun birthDateText(date: LocalDate?, dayKnown: Boolean): String? {
     date ?: return null
     val locale = LocalConfiguration.current.locales[0]
-    val formatter = if (dayKnown) {
-        DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale)
-    } else {
-        // Stand-alone month name: "март 2023", not "марта 2023".
-        DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "LLLLy"), locale)
+    val formatter = remember(locale, dayKnown) {
+        if (dayKnown) {
+            DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale)
+        } else {
+            // Stand-alone month name: "март 2023", not "марта 2023".
+            DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "LLLLy"), locale)
+        }
     }
     return formatter.format(date).removeSuffix(" г.")
 }

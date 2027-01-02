@@ -5,6 +5,7 @@ import com.example.dogtracker.parser.passport.PassportDraft
 import com.google.mlkit.genai.common.DownloadStatus
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.prompt.Generation
+import com.google.mlkit.genai.prompt.GenerativeModel
 import com.google.mlkit.genai.prompt.ImagePart
 import com.google.mlkit.genai.prompt.TextPart
 import com.google.mlkit.genai.prompt.generateContentRequest
@@ -37,6 +38,9 @@ interface HandwritingReader {
 
     /** What the model read on [page] (its index [index]); null when it couldn't. */
     suspend fun read(page: ScanPage, index: Int, today: LocalDate): PassportDraft?
+
+    /** Lets go of the model between scans; the next call connects again. */
+    fun release() {}
 }
 
 /**
@@ -45,7 +49,17 @@ interface HandwritingReader {
  * AICore every call reports the model as unavailable and the scan uses text recognition alone.
  */
 class GeminiNanoReader : HandwritingReader {
-    private val model by lazy { Generation.getClient() }
+    private var client: GenerativeModel? = null
+
+    /** The client keeps a connection to AICore, so it only lives during a scan. */
+    private val model: GenerativeModel
+        @Synchronized get() = client ?: Generation.getClient().also { client = it }
+
+    @Synchronized
+    override fun release() {
+        client?.close()
+        client = null
+    }
 
     override suspend fun status(): AiStatus = try {
         when (model.checkStatus()) {

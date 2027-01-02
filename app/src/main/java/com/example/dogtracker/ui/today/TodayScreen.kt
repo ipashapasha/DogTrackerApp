@@ -183,7 +183,12 @@ fun TodayContent(
 ) {
     val dates = rememberShortDateFormatter()
     val bottomInset = contentPadding.calculateBottomPadding()
-    val names = state.sections.all.associate { it.item.procedureType.id to procedureName(it.item.procedureType) }
+    // For the calendar's TalkBack descriptions; only rebuilt when the procedures or the language change.
+    val context = LocalContext.current
+    val locale = LocalConfiguration.current.locales[0]
+    val names = remember(state.sections, locale) {
+        state.sections.all.associate { it.item.procedureType.id to procedureName(context, it.item.procedureType) }
+    }
     var calendarHeight by remember { mutableIntStateOf(0) }
 
     BoxWithConstraints(modifier.fillMaxSize()) {

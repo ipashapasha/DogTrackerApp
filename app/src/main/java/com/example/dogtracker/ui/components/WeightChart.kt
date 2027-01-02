@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
@@ -88,7 +89,7 @@ fun WeightChart(
 @Composable
 private fun MonthLabels(start: LocalDate, end: LocalDate) {
     val locale = LocalConfiguration.current.locales[0]
-    val formatter = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "LLL"), locale)
+    val formatter = remember(locale) { DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "LLL"), locale) }
     val months = listOf(0L, 3L, 6L, 9L).map { start.plusMonths(it) } + end
     Row(Modifier.fillMaxWidth()) {
         months.forEachIndexed { i, month ->

@@ -86,12 +86,19 @@ class ScanViewModelTest {
     private val failing = mutableSetOf<Long>()
     /** Suspends each page until released, so progress and cancelling can be seen. */
     private var gate: CompletableDeferred<Unit>? = null
-    private val recognizer = PageRecognizer { page ->
-        gate?.await()
-        if (page.id in failing) error("unreadable")
-        val lines = listOf(TextLine("page ${page.id}", Box(300, 100, 500, 130)), TextLine("Nobivac Rabies", Box(300, 200, 500, 230)))
-        // Page 2 has a label more, so it counts as read; page 1 barely does.
-        PageText(1000, 1000, if (page.id == 2L) lines + TextLine("Name of vaccine", Box(300, 50, 500, 80)) else lines)
+    private var recognizerReleases = 0
+    private val recognizer = object : PageRecognizer {
+        override suspend fun recognize(page: ScanPage): PageText {
+            gate?.await()
+            if (page.id in failing) error("unreadable")
+            val lines = listOf(TextLine("page ${page.id}", Box(300, 100, 500, 130)), TextLine("Nobivac Rabies", Box(300, 200, 500, 230)))
+            // Page 2 has a label more, so it counts as read; page 1 barely does.
+            return PageText(1000, 1000, if (page.id == 2L) lines + TextLine("Name of vaccine", Box(300, 50, 500, 80)) else lines)
+        }
+
+        override fun release() {
+            recognizerReleases++
+        }
     }
     private lateinit var viewModel: ScanViewModel
 
@@ -101,6 +108,11 @@ class ScanViewModelTest {
         var gate: CompletableDeferred<Unit>? = null
         val downloads = MutableSharedFlow<AiDownload>()
         val read = mutableListOf<Int>()
+        var releases = 0
+
+        override fun release() {
+            releases++
+        }
 
         override suspend fun status() = status
         override fun download(): Flow<AiDownload> = downloads
@@ -132,6 +144,19 @@ class ScanViewModelTest {
     private fun state() = viewModel.uiState.value
 
     private fun pageIds() = state().pages.map { it.id }
+
+    @Test
+    fun `closing the scan lets go of the recognizers until the next one`() = runTest {
+        viewModel.open(ScanOrigin.PET)
+        viewModel.onShot("/shot/1.jpg")
+        advanceUntilIdle()
+        assertEquals(0, recognizerReleases)
+
+        viewModel.close()
+
+        assertEquals(1, recognizerReleases)
+        assertEquals(1, handwriting.releases)
+    }
 
     @Test
     fun `pages left by an unfinished scan are removed at start`() = runTest {

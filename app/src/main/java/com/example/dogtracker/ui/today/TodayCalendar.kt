@@ -14,9 +14,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -60,11 +61,11 @@ import com.example.dogtracker.domain.calendar.MAX_MARKS_PER_DAY
 import com.example.dogtracker.domain.calendar.MarkStatus
 import com.example.dogtracker.domain.calendar.label
 import com.example.dogtracker.domain.calendar.switchTo
-import com.example.dogtracker.ui.components.categoryName
 import com.example.dogtracker.ui.components.SegmentedToggle
+import com.example.dogtracker.ui.components.categoryName
+import com.example.dogtracker.ui.theme.Dimens
 import com.example.dogtracker.ui.theme.DogShapes
 import com.example.dogtracker.ui.theme.DogTrackerTheme
-import com.example.dogtracker.ui.theme.Dimens
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -325,7 +326,8 @@ private const val PLANNED_ALPHA = 0.4f
 @Composable
 private fun dayDescription(date: LocalDate, isToday: Boolean, marks: List<DayMark>, names: Map<Long, String>): String {
     val locale = LocalConfiguration.current.locales[0]
-    var text = DateTimeFormatter.ofPattern("d MMMM", locale).format(date)
+    // Up to 42 days on screen, recomposed while swiping: one formatter per language, not one per day and frame.
+    var text = remember(locale) { DateTimeFormatter.ofPattern("d MMMM", locale) }.format(date)
     if (marks.isNotEmpty()) {
         val parts = marks.map { mark ->
             val name = mark.typeId?.let(names::get) ?: stringResource(categoryName(CareCategory.WEIGHT))

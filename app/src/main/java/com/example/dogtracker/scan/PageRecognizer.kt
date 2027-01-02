@@ -20,6 +20,9 @@ import kotlin.coroutines.resumeWithException
 /** Reads a stored page; a fake stands in for it in tests. */
 fun interface PageRecognizer {
     suspend fun recognize(page: ScanPage): PageText
+
+    /** Frees what recognition holds between scans; the next [recognize] sets it up again. */
+    fun release() {}
 }
 
 /**
@@ -28,10 +31,30 @@ fun interface PageRecognizer {
  * the app has no INTERNET permission (it's removed from ML Kit's manifest, see AndroidManifest.xml).
  */
 class MlKitPageRecognizer : PageRecognizer {
-    private val text = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-    private val barcodes = BarcodeScanning.getClient()
+    /** The recognizers hold ML Kit's native models (tens of MB), so they only live during a scan. */
+    private class Clients {
+        val text = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+        val barcodes = BarcodeScanning.getClient()
+
+        fun close() {
+            text.close()
+            barcodes.close()
+        }
+    }
+
+    private var clients: Clients? = null
+
+    @Synchronized
+    private fun clients(): Clients = clients ?: Clients().also { clients = it }
+
+    @Synchronized
+    override fun release() {
+        clients?.close()
+        clients = null
+    }
 
     override suspend fun recognize(page: ScanPage): PageText {
+        val (text, barcodes) = clients().let { it.text to it.barcodes }
         val bitmap = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(page.path) }
             ?: throw IllegalStateException("Page ${page.id} can't be decoded")
         try {
