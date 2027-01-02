@@ -13,7 +13,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 // From version 2 on: explicit migrations only, never fallbackToDestructiveMigration.
 @Database(
     entities = [Dog::class, ProcedureType::class, Event::class, Plan::class],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -27,7 +27,7 @@ abstract class AppDatabase : RoomDatabase() {
     companion object {
         private const val NAME = "dog_tracker.db"
 
-        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
 
         fun build(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, NAME)
@@ -59,6 +59,14 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
                 arrayOf(procedure.category.name, procedure.name),
             )
         }
+    }
+}
+
+/** v4: the microchip and tattoo numbers from the pet passport. */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE dogs ADD COLUMN chipNumber TEXT")
+        db.execSQL("ALTER TABLE dogs ADD COLUMN tattooNumber TEXT")
     }
 }
 

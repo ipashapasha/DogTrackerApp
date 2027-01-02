@@ -65,6 +65,7 @@ import com.example.dogtracker.R
 import com.example.dogtracker.data.db.BuiltInProcedure
 import com.example.dogtracker.data.db.Dog
 import com.example.dogtracker.data.db.ProcedureType
+import com.example.dogtracker.domain.profile.PetIdentifiers
 import com.example.dogtracker.ui.components.DogAvatar
 import com.example.dogtracker.ui.components.LanguageToggle
 import com.example.dogtracker.ui.components.SectionHeader
@@ -188,6 +189,7 @@ fun DogContent(
             .padding(bottom = contentPadding.calculateBottomPadding() + Dimens.space24),
     ) {
         ProfileHeader(state.dog, onEditProfile)
+        IdentifiersCard(state.dog, onEditProfile)
         Spacer(Modifier.height(Dimens.space24))
         WeightCard(state, onRecordWeight)
         Spacer(Modifier.height(Dimens.space24))
@@ -247,6 +249,43 @@ private fun ProfileHeader(dog: Dog, onEdit: () -> Unit) {
         }
         Spacer(Modifier.width(Dimens.space8))
         OutlinedButton(onClick = onEdit) { Text(stringResource(R.string.dog_edit)) }
+    }
+}
+
+/** The chip and tattoo numbers from the passport; only when at least one is known. Tapping edits the profile. */
+@Composable
+private fun IdentifiersCard(dog: Dog, onEdit: () -> Unit) {
+    val rows = listOfNotNull(
+        dog.chipNumber?.let { R.string.profile_chip to PetIdentifiers.displayChip(it) },
+        dog.tattooNumber?.let { R.string.profile_tattoo to it },
+    )
+    if (rows.isEmpty()) return
+    Spacer(Modifier.height(Dimens.space16))
+    Surface(shape = DogShapes.card, color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
+        Column {
+            rows.forEachIndexed { index, (label, value) ->
+                if (index > 0) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = Dimens.cardPadding))
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClickLabel = stringResource(R.string.dog_edit), onClick = onEdit)
+                        .heightIn(min = 56.dp)
+                        .padding(horizontal = Dimens.cardPadding, vertical = Dimens.space12),
+                ) {
+                    Text(
+                        text = stringResource(label),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(Dimens.space12))
+                    Text(value, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                }
+            }
+        }
     }
 }
 

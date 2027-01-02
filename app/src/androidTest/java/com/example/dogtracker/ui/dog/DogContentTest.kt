@@ -39,7 +39,10 @@ class DogContentTest {
     fun setUp() {
         val state = DogUiState(
             today = today,
-            dog = Dog(id = 1, name = "Archie", breed = "border collie", birthDate = LocalDate.of(2023, 3, 1)),
+            dog = Dog(
+                id = 1, name = "Archie", breed = "border collie", birthDate = LocalDate.of(2023, 3, 1),
+                chipNumber = "643098100012345",
+            ),
             weights = emptyList(),
             latestWeightGrams = null,
             weightChange = null,
@@ -71,6 +74,13 @@ class DogContentTest {
 
         rule.onNodeWithText(context.getString(R.string.procedure_vaccine)).performScrollTo().performClick()
         assertEquals(listOf(3L), editedProcedures)
+    }
+
+    @Test
+    fun theChipNumberShowsInGroupsAndTheMissingTattooIsLeftOut() {
+        rule.onNodeWithText(context.getString(R.string.profile_chip)).assertExists()
+        rule.onNodeWithText("643 098 100 012 345").assertExists()
+        rule.onNodeWithText(context.getString(R.string.profile_tattoo)).assertDoesNotExist()
     }
 
     @Test

@@ -11,6 +11,7 @@ import com.example.dogtracker.data.db.EventSource
 import com.example.dogtracker.data.db.Plan
 import com.example.dogtracker.data.db.ProcedureType
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -19,7 +20,9 @@ import java.time.Instant
 import java.time.LocalDate
 
 class BackupCodecTest {
-    private val dog = Dog(id = 1, name = "Арчи", breed = "бордер-колли", birthDate = LocalDate.of(2023, 3, 1), photoUri = "dog-1.jpg", birthDayKnown = false)
+    private val dog = Dog(id = 1, name = "Арчи", breed = "бордер-колли", birthDate = LocalDate.of(2023, 3, 1), photoUri = "dog-1.jpg", birthDayKnown = false,
+        chipNumber = "643098100012345", tattooNumber = "ABC 1234",
+    )
     private val custom = ProcedureType(
         id = 7, dogId = 1, name = "Чистка ушей", intervalDays = 14, keywords = listOf("чистка", "ушей"), category = CareCategory.VET,
     )
@@ -67,6 +70,15 @@ class BackupCodecTest {
         val types = BackupCodec.decode(old).procedureTypes.map { it.toEntity() }
         assertEquals(listOf(CareCategory.CARE, CareCategory.CARE), types.map { it.category })
         assertEquals(CareCategory.MEDS, ProcedureTypeDto(1, 1, "DEWORM", null, 90).toEntity().category)
+    }
+
+    @Test
+    fun `files from before the passport numbers have none`() {
+        val old = Regex(""",\s*"(chipNumber|tattooNumber)": "[^"]*"""").replace(BackupCodec.encode(file()), "")
+        val dog = BackupCodec.decode(old).dogs.single().toEntity(null)
+        assertNull(dog.chipNumber)
+        assertNull(dog.tattooNumber)
+        assertEquals("Арчи", dog.name)
     }
 
     @Test

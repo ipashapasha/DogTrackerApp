@@ -48,6 +48,9 @@ data class DogDto(
     val breed: String? = null,
     val birthDate: String? = null,
     val birthDayKnown: Boolean = true,
+    /** Added after version 1 files were first written; missing means none. */
+    val chipNumber: String? = null,
+    val tattooNumber: String? = null,
 )
 
 @Serializable
@@ -113,8 +116,9 @@ object BackupCodec {
     }
 
     // The photo travels separately (photoJpeg), so the file name isn't kept.
-    fun Dog.toDto() = DogDto(id, name, breed, birthDate?.toString(), birthDayKnown)
-    fun DogDto.toEntity(photo: String?) = Dog(id, name, breed, birthDate?.let(LocalDate::parse), photo, birthDayKnown)
+    fun Dog.toDto() = DogDto(id, name, breed, birthDate?.toString(), birthDayKnown, chipNumber, tattooNumber)
+    fun DogDto.toEntity(photo: String?) =
+        Dog(id, name, breed, birthDate?.let(LocalDate::parse), photo, birthDayKnown, chipNumber, tattooNumber)
 
     // lastReminderAt isn't data the user made; after a restore the daily check starts fresh.
     fun ProcedureType.toDto() = ProcedureTypeDto(id, dogId, builtIn?.name, name, intervalDays, keywords, category.name)

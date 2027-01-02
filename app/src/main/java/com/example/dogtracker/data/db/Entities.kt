@@ -22,6 +22,10 @@ data class Dog(
     /** False when only the month and year of birth are known; [birthDate] is then the 1st of that month. */
     @ColumnInfo(defaultValue = "1")
     val birthDayKnown: Boolean = true,
+    /** Microchip number from the passport, without spaces (see PetIdentifiers). */
+    val chipNumber: String? = null,
+    /** Tattoo (brand) number from the passport. */
+    val tattooNumber: String? = null,
 )
 
 /** What kind of care a record is; it picks the color of its mark in the Today calendar. */

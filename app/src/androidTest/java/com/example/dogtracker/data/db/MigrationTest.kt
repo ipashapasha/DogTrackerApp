@@ -4,6 +4,7 @@ import androidx.room.testing.MigrationTestHelper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,6 +46,22 @@ class MigrationTest {
             db.query("SELECT category FROM procedure_types ORDER BY id").use { cursor ->
                 val categories = buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }
                 assertEquals(listOf("MEDS", "VET", "CARE", "CARE"), categories)
+            }
+        }
+    }
+
+    @Test
+    fun migrate3To4AddsEmptyPassportNumbers() {
+        helper.createDatabase(dbName, 3).use { db ->
+            db.execSQL("INSERT INTO dogs (id, name, birthDayKnown) VALUES (1, 'Арчи', 1)")
+        }
+
+        helper.runMigrationsAndValidate(dbName, 4, true, MIGRATION_3_4).use { db ->
+            db.query("SELECT name, chipNumber, tattooNumber FROM dogs").use { cursor ->
+                cursor.moveToFirst()
+                assertEquals("Арчи", cursor.getString(0))
+                assertTrue(cursor.isNull(1))
+                assertTrue(cursor.isNull(2))
             }
         }
     }

@@ -17,6 +17,7 @@ import com.example.dogtracker.data.repo.DogRepository
 import com.example.dogtracker.data.repo.EventRepository
 import com.example.dogtracker.data.repo.RecordRepository
 import com.example.dogtracker.data.repo.ScheduleRepository
+import com.example.dogtracker.domain.profile.PetIdentifiers
 import com.example.dogtracker.ui.history.HistoryList
 import com.example.dogtracker.ui.history.WeightChange
 import kotlinx.coroutines.flow.Flow
@@ -56,6 +57,8 @@ data class ProfileInput(
     val birthDate: LocalDate?,
     val birthDayKnown: Boolean,
     val photo: PhotoChange = PhotoChange.Keep,
+    val chipNumber: String = "",
+    val tattooNumber: String = "",
 )
 
 /** A one-time message on the Dog tab: backup outcomes, or a photo that couldn't be opened. */
@@ -119,6 +122,8 @@ class DogViewModel(
                     birthDate = input.birthDate,
                     birthDayKnown = input.birthDate == null || input.birthDayKnown,
                     photoUri = photo,
+                    chipNumber = PetIdentifiers.normalizeChip(input.chipNumber),
+                    tattooNumber = PetIdentifiers.normalizeTattoo(input.tattooNumber),
                 )
             )
             if (photo != dog.photoUri) dog.photoUri?.let { photoStore.delete(it) }

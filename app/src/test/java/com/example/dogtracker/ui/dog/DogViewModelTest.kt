@@ -29,6 +29,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -123,6 +124,26 @@ class DogViewModelTest {
         assertFalse(dog.birthDayKnown)
         assertEquals("old.jpg", dog.photoUri)
         assertTrue(deletedPhotos.isEmpty())
+    }
+
+    @Test
+    fun `passport numbers are normalized and blank ones cleared`() = runTest {
+        collectState()
+        advanceUntilIdle()
+
+        viewModel.saveProfile(
+            ProfileInput("Арчи", "", null, birthDayKnown = true, chipNumber = " 643 098 100 012 345 ", tattooNumber = " abc  1234 "),
+        )
+        advanceUntilIdle()
+        var dog = daos.dogs.value.single()
+        assertEquals("643098100012345", dog.chipNumber)
+        assertEquals("ABC 1234", dog.tattooNumber)
+
+        viewModel.saveProfile(ProfileInput("Арчи", "", null, birthDayKnown = true, chipNumber = "  ", tattooNumber = ""))
+        advanceUntilIdle()
+        dog = daos.dogs.value.single()
+        assertNull(dog.chipNumber)
+        assertNull(dog.tattooNumber)
     }
 
     @Test

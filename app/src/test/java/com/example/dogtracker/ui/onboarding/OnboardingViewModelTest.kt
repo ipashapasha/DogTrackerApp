@@ -147,13 +147,18 @@ class OnboardingViewModelTest {
         advanceUntilIdle()
         viewModel.form.name = "  Бим "
         viewModel.form.weight = "18,5"
+        viewModel.form.chipNumber = "643 098 100 012 345"
+        viewModel.form.tattooNumber = "abc 1234"
         viewModel.setLastDone(nailsId, today)
         advanceUntilIdle()
 
         viewModel.finish()
         advanceUntilIdle()
 
-        assertEquals("Бим", daos.dogs.value.single().name)
+        val dog = daos.dogs.value.single()
+        assertEquals("Бим", dog.name)
+        assertEquals("643098100012345", dog.chipNumber)
+        assertEquals("ABC 1234", dog.tattooNumber)
         val weight = daos.events.value.single { it.kind == EventKind.WEIGHT }
         assertEquals(18_500, weight.weightGrams)
         assertEquals(EventSource.TEXT, weight.source)

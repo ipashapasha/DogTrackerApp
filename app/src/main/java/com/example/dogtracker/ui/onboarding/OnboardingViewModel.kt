@@ -14,6 +14,7 @@ import com.example.dogtracker.data.repo.EventRepository
 import com.example.dogtracker.data.repo.ParserContextRepository
 import com.example.dogtracker.data.repo.RecordRepository
 import com.example.dogtracker.data.settings.SettingsRepository
+import com.example.dogtracker.domain.profile.PetIdentifiers
 import com.example.dogtracker.parser.DraftKind
 import com.example.dogtracker.parser.Lang
 import com.example.dogtracker.parser.PhraseParser
@@ -157,6 +158,8 @@ class OnboardingViewModel(
                     breed = form.breed.trim().takeIf { it.isNotEmpty() },
                     birthDate = form.birthDate,
                     birthDayKnown = form.birthDate == null || form.birthDayKnown,
+                    chipNumber = PetIdentifiers.normalizeChip(form.chipNumber),
+                    tattooNumber = PetIdentifiers.normalizeTattoo(form.tattooNumber),
                 )
             )
             form.weightGrams?.let { grams ->

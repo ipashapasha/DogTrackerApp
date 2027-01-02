@@ -37,6 +37,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import com.example.dogtracker.R
 import com.example.dogtracker.data.db.Dog
+import com.example.dogtracker.domain.profile.PetIdentifiers
 import com.example.dogtracker.ui.components.birthDateText
 import com.example.dogtracker.ui.components.parseKgToGrams
 import com.example.dogtracker.ui.theme.Dimens
@@ -54,21 +55,33 @@ class ProfileFormState(
     birthDate: LocalDate? = null,
     birthDayKnown: Boolean = true,
     weight: String = "",
+    chipNumber: String = "",
+    tattooNumber: String = "",
 ) {
     var name by mutableStateOf(name)
     var breed by mutableStateOf(breed)
     var birthDate by mutableStateOf(birthDate)
     var birthDayKnown by mutableStateOf(birthDayKnown)
     var weight by mutableStateOf(weight)
+    var chipNumber by mutableStateOf(chipNumber)
+    var tattooNumber by mutableStateOf(tattooNumber)
     val voiceFilled = mutableStateSetOf<ProfileField>()
 
     val weightGrams: Int?
         get() = parseKgToGrams(weight)
 
-    fun toInput(photo: PhotoChange = PhotoChange.Keep) = ProfileInput(name, breed, birthDate, birthDayKnown, photo)
+    fun toInput(photo: PhotoChange = PhotoChange.Keep) =
+        ProfileInput(name, breed, birthDate, birthDayKnown, photo, chipNumber, tattooNumber)
 
     companion object {
-        fun from(dog: Dog) = ProfileFormState(dog.name, dog.breed.orEmpty(), dog.birthDate, dog.birthDayKnown)
+        fun from(dog: Dog) = ProfileFormState(
+            name = dog.name,
+            breed = dog.breed.orEmpty(),
+            birthDate = dog.birthDate,
+            birthDayKnown = dog.birthDayKnown,
+            chipNumber = dog.chipNumber?.let(PetIdentifiers::displayChip).orEmpty(),
+            tattooNumber = dog.tattooNumber.orEmpty(),
+        )
     }
 }
 
@@ -130,6 +143,21 @@ fun ProfileForm(state: ProfileFormState, showWeight: Boolean, modifier: Modifier
                 )
             }
         }
+        // From the passport; optional.
+        ProfileTextField(
+            value = state.chipNumber,
+            onValueChange = { state.chipNumber = it },
+            label = stringResource(R.string.profile_chip),
+            voiceFilled = false,
+            keyboardType = KeyboardType.Number,
+        )
+        ProfileTextField(
+            value = state.tattooNumber,
+            onValueChange = { state.tattooNumber = it },
+            label = stringResource(R.string.profile_tattoo),
+            voiceFilled = false,
+            capitalization = KeyboardCapitalization.Characters,
+        )
     }
     if (pickingBirth) {
         BirthDateDialog(

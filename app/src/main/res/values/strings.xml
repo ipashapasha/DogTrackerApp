@@ -239,6 +239,8 @@
     <string name="profile_birth">Дата рождения</string>
     <string name="profile_birth_month_only">Знаю только месяц и год</string>
     <string name="profile_weight">Вес</string>
+    <string name="profile_chip">Номер чипа</string>
+    <string name="profile_tattoo">Номер клейма</string>
     <string name="profile_photo_pick">Выбрать фото</string>
     <string name="profile_photo_remove">Убрать фото</string>
     <string name="profile_photo">Фото питомца</string>
