@@ -82,6 +82,9 @@ fun TodayScreen(
     contentPadding: PaddingValues = PaddingValues(),
     /** The app-wide host, shared with voice records, so only one "Записал" bar shows at a time. */
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    /** The calendar widget's month was tapped: show this month's calendar. */
+    monthRequested: Boolean = false,
+    onMonthShown: () -> Unit = {},
     viewModel: TodayViewModel = viewModel(factory = TodayViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -99,6 +102,12 @@ fun TodayScreen(
     // The calendar's view and period live here, so they survive rotation (docs/calendar.md).
     var calendarView by rememberSaveable { mutableStateOf(CalendarView.WEEK) }
     var calendarAnchor by rememberSaveable { mutableStateOf<Long?>(null) }
+    LaunchedEffect(monthRequested) {
+        if (!monthRequested) return@LaunchedEffect
+        calendarView = CalendarView.MONTH
+        calendarAnchor = null
+        onMonthShown()
+    }
 
     state?.let { current ->
         val calendarPeriod = CalendarPeriod.of(calendarView, calendarAnchor?.let(LocalDate::ofEpochDay) ?: current.today)

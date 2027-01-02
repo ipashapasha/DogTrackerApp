@@ -27,6 +27,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,6 +77,9 @@ fun HistoryScreen(
     contentPadding: PaddingValues = PaddingValues(),
     /** The app-wide host, so the "Удалил … / Отменить" bar sits above the voice bar. */
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    /** A day tapped in the calendar widget: the list scrolls to it once. */
+    scrollToDate: LocalDate? = null,
+    onScrolledToDate: () -> Unit = {},
     viewModel: HistoryViewModel = viewModel(factory = HistoryViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -86,6 +91,8 @@ fun HistoryScreen(
         onDelete = viewModel::delete,
         modifier = modifier,
         contentPadding = contentPadding,
+        scrollToDate = scrollToDate,
+        onScrolledToDate = onScrolledToDate,
     )
     current.editing?.let { item ->
         HistoryEditSheet(
@@ -134,12 +141,21 @@ fun HistoryContent(
     onDelete: (HistoryItem) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
+    scrollToDate: LocalDate? = null,
+    onScrolledToDate: () -> Unit = {},
 ) {
     val dates = rememberShortDateFormatter()
     // Only one row shows its swipe actions at a time.
     var openId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val listState = rememberLazyListState()
+    LaunchedEffect(scrollToDate, state.days) {
+        val date = scrollToDate ?: return@LaunchedEffect
+        HistoryList.indexOfDay(state.days, date)?.let { listState.scrollToItem(it) }
+        onScrolledToDate()
+    }
 
     LazyColumn(
+        state = listState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             start = Dimens.screenEdge,

@@ -33,6 +33,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -142,6 +145,9 @@ fun DogTrackerApp(
     voiceViewModel: VoiceViewModel = viewModel(factory = VoiceViewModel.Factory),
     onboardingViewModel: OnboardingViewModel = viewModel(factory = OnboardingViewModel.Factory),
     scanViewModel: ScanViewModel = viewModel(factory = ScanViewModel.Factory),
+    /** A link from a home screen widget; [onLinkHandled] once it's acted on. */
+    link: AppLink? = null,
+    onLinkHandled: () -> Unit = {},
 ) {
     val scanState by scanViewModel.uiState.collectAsStateWithLifecycle()
     val importMessage by scanViewModel.importMessage.collectAsStateWithLifecycle()
@@ -173,6 +179,30 @@ fun DogTrackerApp(
         WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val contentPadding = PaddingValues(bottom = navBarSpace)
     val voiceContentPadding = PaddingValues(bottom = navBarSpace + VoiceBarHeight + FloatingNavBarMargin)
+
+    // Requests from widget links to the screens, cleared once they're shown.
+    var todayMonthRequested by rememberSaveable { mutableStateOf(false) }
+    var historyDate by rememberSaveable { mutableStateOf<Long?>(null) }
+    val currentOnLinkHandled by rememberUpdatedState(onLinkHandled)
+    LaunchedEffect(link, showOnboarding) {
+        val pending = link ?: return@LaunchedEffect
+        // Still loading, or onboarding: the tabs aren't there yet.
+        if (showOnboarding == null) return@LaunchedEffect
+        if (showOnboarding == false) {
+            when (pending) {
+                AppLink.Voice -> voiceViewModel.onMicClick(micPermission())
+                is AppLink.Today -> {
+                    navController.navigateToTab(TopLevelDestination.TODAY)
+                    if (pending.monthView) todayMonthRequested = true
+                }
+                is AppLink.History -> {
+                    navController.navigateToTab(TopLevelDestination.HISTORY)
+                    historyDate = pending.date.toEpochDay()
+                }
+            }
+        }
+        currentOnLinkHandled()
+    }
     val snackbarHostState = remember { SnackbarHostState() }
 
     Box(
@@ -201,6 +231,10 @@ fun DogTrackerApp(
                 onVoice = { voiceViewModel.onMicClick(micPermission()) },
                 onKeyboard = { voiceViewModel.openKeyboard() },
                 onScanPassport = { scanViewModel.open(ScanOrigin.PET) },
+                todayMonthRequested = todayMonthRequested,
+                onTodayMonthShown = { todayMonthRequested = false },
+                historyDate = historyDate?.let(java.time.LocalDate::ofEpochDay),
+                onHistoryDateShown = { historyDate = null },
             )
         }
 
@@ -229,6 +263,17 @@ fun DogTrackerApp(
     }
 }
 
+/** Switches tabs the way the navigation bar does: one copy of each, state kept. */
+private fun NavHostController.navigateToTab(tab: TopLevelDestination) {
+    navigate(tab.route) {
+        popUpTo(graph.findStartDestination().id) {
+            saveState = true
+        }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
 @Composable
 private fun BoxScope.MainTabs(
     navController: NavHostController,
@@ -240,6 +285,10 @@ private fun BoxScope.MainTabs(
     onVoice: () -> Unit,
     onKeyboard: () -> Unit,
     onScanPassport: () -> Unit,
+    todayMonthRequested: Boolean,
+    onTodayMonthShown: () -> Unit,
+    historyDate: java.time.LocalDate?,
+    onHistoryDateShown: () -> Unit,
 ) {
     NavHost(
         navController = navController,
@@ -253,10 +302,24 @@ private fun BoxScope.MainTabs(
         popExitTransition = { tabExit() },
     ) {
         composable<TodayRoute> {
-            TabScreen { TodayScreen(contentPadding = voiceContentPadding, snackbarHostState = snackbarHostState) }
+            TabScreen {
+                TodayScreen(
+                    contentPadding = voiceContentPadding,
+                    snackbarHostState = snackbarHostState,
+                    monthRequested = todayMonthRequested,
+                    onMonthShown = onTodayMonthShown,
+                )
+            }
         }
         composable<HistoryRoute> {
-            TabScreen { HistoryScreen(contentPadding = voiceContentPadding, snackbarHostState = snackbarHostState) }
+            TabScreen {
+                HistoryScreen(
+                    contentPadding = voiceContentPadding,
+                    snackbarHostState = snackbarHostState,
+                    scrollToDate = historyDate,
+                    onScrolledToDate = onHistoryDateShown,
+                )
+            }
         }
         composable<DogRoute> {
             TabScreen {
@@ -285,15 +348,7 @@ private fun BoxScope.MainTabs(
     FloatingNavBar(
         items = TopLevelDestination.entries.map { NavBarItem(stringResource(it.label), it.icon) },
         selectedIndex = selectedIndex,
-        onSelect = { index ->
-            navController.navigate(TopLevelDestination.entries[index].route) {
-                popUpTo(navController.graph.findStartDestination().id) {
-                    saveState = true
-                }
-                launchSingleTop = true
-                restoreState = true
-            }
-        },
+        onSelect = { index -> navController.navigateToTab(TopLevelDestination.entries[index]) },
         modifier = Modifier
             .align(Alignment.BottomCenter)
             .navigationBarsPadding(),

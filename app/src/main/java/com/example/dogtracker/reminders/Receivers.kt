@@ -50,12 +50,16 @@ class SnoozeReceiver : BroadcastReceiver() {
     }
 }
 
-/** Moves the daily check to the new local 10:00 when the clock or time zone changes. */
+/** Moves the daily check to the new local 10:00, and the widgets to the new day, when the clock or time zone changes. */
 class TimeChangeReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED ->
-                (context.applicationContext as DogTrackerApplication).container.reminderScheduler.reschedule()
+            Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> {
+                val container = (context.applicationContext as DogTrackerApplication).container
+                container.reminderScheduler.reschedule()
+                // "Today" may be another day now.
+                container.widgetRefreshScheduler.reschedule()
+            }
         }
     }
 }

@@ -57,7 +57,8 @@ internal object WidgetLinks {
 
     fun intent(context: Context, link: String): Intent =
         Intent(Intent.ACTION_VIEW, link.toUri(), context, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            // An open app gets the link in onNewIntent rather than being restarted.
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 }
 
 /** The widget's background: system corner radius on Android 12+, 24 dp from the drawable on 11. */

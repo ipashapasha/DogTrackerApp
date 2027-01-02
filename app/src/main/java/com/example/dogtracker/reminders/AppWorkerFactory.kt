@@ -5,6 +5,7 @@ import androidx.work.ListenableWorker
 import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
 import com.example.dogtracker.di.AppContainer
+import com.example.dogtracker.widget.WidgetRefreshWorker
 
 /** Builds workers with their dependencies from the [AppContainer] (WorkManager is initialized on demand). */
 class AppWorkerFactory(private val container: AppContainer) : WorkerFactory() {
@@ -29,6 +30,11 @@ class AppWorkerFactory(private val container: AppContainer) : WorkerFactory() {
             container.reminderNotifier,
             container.now,
             container.zone,
+        )
+        WidgetRefreshWorker::class.java.name -> WidgetRefreshWorker(
+            appContext,
+            workerParameters,
+            container.widgetRefreshScheduler::scheduleNext,
         )
         else -> null
     }

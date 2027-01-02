@@ -8,8 +8,12 @@ import com.example.dogtracker.data.db.ProcedureType
 import com.example.dogtracker.domain.calendar.MarkStatus
 import com.example.dogtracker.domain.widget.NextEvent
 import com.example.dogtracker.testing.FakeDaos
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
@@ -21,6 +25,8 @@ class WidgetRepositoryTest {
     private val dogs = DogRepository(daos.dogDao)
     private val repository = WidgetRepository(
         ScheduleRepository(dogs, daos.procedureTypeDao, daos.eventDao, daos.planDao) { ZoneOffset.UTC },
+        dogs,
+        daos.eventDao,
         { now },
         { ZoneOffset.UTC },
     )
@@ -50,5 +56,20 @@ class WidgetRepositoryTest {
         val day = repository.twoWeeks().days.single { it.date == LocalDate.of(2026, 12, 31) }
         assertEquals(MarkStatus.OVERDUE, day.mark)
         assertEquals(setOf(MarkStatus.OVERDUE, MarkStatus.DONE), day.marks.map { it.status }.toSet())
+    }
+
+    @Test
+    fun `a new record is a change the widgets hear about`() = runTest {
+        daos.types.value = listOf(fleas, bath)
+        val changes = mutableListOf<Unit>()
+        val job = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { repository.observeChanges().collect { changes += it } }
+        advanceUntilIdle()
+        val before = changes.size
+
+        daos.events.value = daos.events.value + done(12, bath, "2027-01-02T09:00:00Z")
+        advanceUntilIdle()
+
+        assertTrue(changes.size > before)
+        job.cancel()
     }
 }

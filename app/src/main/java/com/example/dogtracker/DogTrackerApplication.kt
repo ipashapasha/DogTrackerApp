@@ -27,5 +27,7 @@ class DogTrackerApplication : Application(), Configuration.Provider {
         container = AppContainer(this)
         container.reminderNotifier.createChannel()
         container.reminderScheduler.ensureScheduled()
+        container.widgetUpdater.start()
+        container.widgetRefreshScheduler.ensureScheduled()
     }
 }

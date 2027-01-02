@@ -67,4 +67,25 @@ class HistoryListTest {
         assertEquals(WeightChange(100, overMonth = false), items[1].weightChange)
         assertNull(items[2].weightChange)
     }
+
+    @Test
+    fun `a day is found by its heading, or the nearest earlier one`() {
+        val day = { date: LocalDate, records: Int ->
+            HistoryDay(date, List(records) { HistoryItem(weightEvent(it.toLong()), date.atTime(9, 0), type = null) })
+        }
+        // Newest first: 5 Jan (2 records), 3 Jan (1), 1 Jan (3). The header is item 0.
+        val days = listOf(day(LocalDate.of(2027, 1, 5), 2), day(LocalDate.of(2027, 1, 3), 1), day(LocalDate.of(2027, 1, 1), 3))
+
+        assertEquals(1, HistoryList.indexOfDay(days, LocalDate.of(2027, 1, 5)))
+        assertEquals(4, HistoryList.indexOfDay(days, LocalDate.of(2027, 1, 3)))
+        // Nothing on 4 Jan: the next day down the list, 3 Jan.
+        assertEquals(4, HistoryList.indexOfDay(days, LocalDate.of(2027, 1, 4)))
+        // After the newest day: the top.
+        assertEquals(1, HistoryList.indexOfDay(days, LocalDate.of(2027, 1, 9)))
+        assertEquals(null, HistoryList.indexOfDay(days, LocalDate.of(2026, 12, 20)))
+    }
+
+    private fun weightEvent(id: Long) = Event(
+        id = id, dogId = 1, kind = EventKind.WEIGHT, at = Instant.EPOCH, weightGrams = 18_000, source = EventSource.TAP, createdAt = Instant.EPOCH,
+    )
 }

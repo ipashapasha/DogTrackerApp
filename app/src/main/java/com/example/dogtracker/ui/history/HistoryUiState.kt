@@ -54,6 +54,20 @@ data class HistoryUiState(
 data class DeletedMessage(val deleted: DeletedEvent, val item: HistoryItem)
 
 object HistoryList {
+    /**
+     * The list position (after the header) of [date]'s day heading, or of the nearest earlier day
+     * when nothing was recorded that day; null when there's nothing that early. Days go newest first,
+     * each a heading plus its records.
+     */
+    fun indexOfDay(days: List<HistoryDay>, date: LocalDate): Int? {
+        var index = 1
+        for (day in days) {
+            if (!day.date.isAfter(date)) return index
+            index += 1 + day.items.size
+        }
+        return null
+    }
+
     /** "About a month" for the weight change: four weeks, so a monthly weigh-in counts. */
     private val MONTH: Duration = Duration.ofDays(28)
 

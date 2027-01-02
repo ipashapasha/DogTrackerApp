@@ -21,6 +21,8 @@ import com.example.dogtracker.scan.AndroidPageStore
 import com.example.dogtracker.scan.GeminiNanoReader
 import com.example.dogtracker.scan.MlKitPageRecognizer
 import com.example.dogtracker.scan.OcrDumps
+import com.example.dogtracker.widget.WidgetRefreshScheduler
+import com.example.dogtracker.widget.WidgetUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -94,7 +96,11 @@ class AppContainer(context: Context) {
 
     val backupRepository = BackupRepository(context.contentResolver, database.backupDao(), photoStore, now)
 
-    val widgetRepository = WidgetRepository(scheduleRepository, now, zone)
+    val widgetRepository = WidgetRepository(scheduleRepository, dogRepository, database.eventDao(), now, zone)
+
+    val widgetUpdater = WidgetUpdater(context, widgetRepository, currentDate, applicationScope)
+
+    val widgetRefreshScheduler = WidgetRefreshScheduler(context, now, zone)
 
     val reminderNotifier = AndroidReminderNotifier(context)
 
