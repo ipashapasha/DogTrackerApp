@@ -10,4 +10,6 @@
     <color name="widget_face_ear">#FF2B346B</color>
     <color name="widget_face_eyes">#FF1E2025</color>
     <color name="widget_hearts">#FF2F3A7A</color>
+    <color name="widget_positive">#FF7FD39F</color>
+    <color name="widget_error">#FFF0955C</color>
 </resources>

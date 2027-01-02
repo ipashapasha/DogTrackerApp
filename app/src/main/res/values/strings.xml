@@ -91,6 +91,10 @@
     <string name="widget_empty">Пусто</string>
     <string name="widget_empty_hint">Скажите, что сделали</string>
     <string name="widget_record_voice">Записать голосом</string>
+    <string name="widget_calendar_name">Календарь процедур</string>
+    <string name="widget_calendar_description">Календарь процедур на две недели</string>
+    <string name="widget_legend_done">Сделано</string>
+    <string name="widget_legend_plan">План</string>
 
     <string name="notifications_off_title">Напоминания выключены</string>
     <string name="notifications_off_body">Разрешите уведомления, чтобы не пропустить процедуры</string>

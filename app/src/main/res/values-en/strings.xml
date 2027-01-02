@@ -73,6 +73,10 @@
     <string name="widget_empty">Nothing yet</string>
     <string name="widget_empty_hint">Say what you did</string>
     <string name="widget_record_voice">Record by voice</string>
+    <string name="widget_calendar_name">Procedure calendar</string>
+    <string name="widget_calendar_description">A two-week calendar of procedures</string>
+    <string name="widget_legend_done">Done</string>
+    <string name="widget_legend_plan">Planned</string>
 
     <string name="notifications_off_title">Reminders are off</string>
     <string name="notifications_off_body">Allow notifications so you don\'t miss a procedure</string>
