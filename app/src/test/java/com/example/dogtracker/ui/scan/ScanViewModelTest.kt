@@ -1,5 +1,6 @@
 package com.example.dogtracker.ui.scan
 
+import com.example.dogtracker.parser.Lang
 import com.example.dogtracker.parser.passport.Box
 import com.example.dogtracker.parser.passport.PageText
 import com.example.dogtracker.parser.passport.TextLine
@@ -25,6 +26,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.File
+import java.time.LocalDate
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ScanViewModelTest {
@@ -65,14 +67,14 @@ class ScanViewModelTest {
     private val recognizer = PageRecognizer { page ->
         gate?.await()
         if (page.id in failing) error("unreadable")
-        PageText(100, 100, listOf(TextLine("page ${page.id}", Box(0, 0, 10, 10))))
+        PageText(1000, 1000, listOf(TextLine("page ${page.id}", Box(300, 100, 500, 130)), TextLine("Nobivac Rabies", Box(300, 200, 500, 230))))
     }
     private lateinit var viewModel: ScanViewModel
 
     @Before
     fun setUp() {
         Dispatchers.setMain(StandardTestDispatcher())
-        viewModel = ScanViewModel(store, settings, recognizer) { dumps += it }
+        viewModel = ScanViewModel(store, settings, recognizer, { LocalDate.of(2027, 1, 2) }) { dumps += it }
     }
 
     @After
@@ -206,30 +208,32 @@ class ScanViewModelTest {
         twoPages()
         gate = CompletableDeferred()
 
-        viewModel.recognize()
+        viewModel.recognize(Lang.RU)
         advanceUntilIdle()
         assertEquals(ScanPhase.Recognizing(0, 2), state().phase)
 
         gate!!.complete(Unit)
         advanceUntilIdle()
         val result = state().phase as ScanPhase.Recognized
-        assertEquals(listOf("page 1", "page 2"), result.pages.map { it.lines.single().text })
+        assertEquals(listOf("page 1", "page 2"), result.pages.map { it.lines.first().text })
         assertEquals(listOf(result.pages), dumps)
+        // And what the parser made of them.
+        assertEquals(listOf("Nobivac Rabies", "Nobivac Rabies"), result.draft.treatments.map { it.drug })
     }
 
     @Test
     fun `an unreadable page is left empty, all unreadable is an error`() = runTest {
         twoPages()
         failing += 1L
-        viewModel.recognize()
+        viewModel.recognize(Lang.RU)
         advanceUntilIdle()
         val result = state().phase as ScanPhase.Recognized
         assertTrue(result.pages[0].lines.isEmpty())
-        assertEquals("page 2", result.pages[1].lines.single().text)
+        assertEquals("page 2", result.pages[1].lines.first().text)
 
         viewModel.backToPages()
         failing += 2L
-        viewModel.recognize()
+        viewModel.recognize(Lang.RU)
         advanceUntilIdle()
         assertEquals(ScanPhase.Pages, state().phase)
         assertEquals(ScanMessage.RECOGNITION_FAILED, state().message)
@@ -239,7 +243,7 @@ class ScanViewModelTest {
     fun `cancelling recognition returns to the pages`() = runTest {
         twoPages()
         gate = CompletableDeferred()
-        viewModel.recognize()
+        viewModel.recognize(Lang.RU)
         advanceUntilIdle()
 
         viewModel.cancelRecognition()
@@ -254,7 +258,7 @@ class ScanViewModelTest {
     @Test
     fun `nothing to recognize without pages`() = runTest {
         viewModel.open(ScanOrigin.PET)
-        viewModel.recognize()
+        viewModel.recognize(Lang.RU)
         advanceUntilIdle()
         assertEquals(ScanPhase.Pages, state().phase)
     }

@@ -9,7 +9,10 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.dogtracker.BuildConfig
 import com.example.dogtracker.DogTrackerApplication
 import com.example.dogtracker.data.settings.SettingsRepository
+import com.example.dogtracker.parser.Lang
 import com.example.dogtracker.parser.passport.PageText
+import com.example.dogtracker.parser.passport.PassportDraft
+import com.example.dogtracker.parser.passport.PassportParser
 import com.example.dogtracker.scan.PageRecognizer
 import com.example.dogtracker.scan.PageSource
 import com.example.dogtracker.scan.PageStore
@@ -23,6 +26,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
+import java.time.LocalDate
 import kotlin.coroutines.cancellation.CancellationException
 
 /** Where the scan was opened from; onboarding will fill its form with the result (step E6). */
@@ -37,8 +41,11 @@ sealed interface ScanPhase {
 
     data class Recognizing(val done: Int, val total: Int) : ScanPhase
 
-    /** What each page says, in page order; a page that couldn't be read has no lines. */
-    data class Recognized(val pages: List<PageText>) : ScanPhase
+    /**
+     * What each page says, in page order (a page that couldn't be read has no lines), and what
+     * the parser understood from them.
+     */
+    data class Recognized(val pages: List<PageText>, val draft: PassportDraft) : ScanPhase
 }
 
 data class ScanUiState(
@@ -65,6 +72,7 @@ class ScanViewModel(
     private val pageStore: PageStore,
     private val settingsRepository: SettingsRepository,
     private val recognizer: PageRecognizer,
+    private val today: () -> LocalDate,
     /** Debug builds keep a copy of what was recognized, for building parser test fixtures. */
     private val onRecognized: suspend (List<PageText>) -> Unit = {},
 ) : ViewModel() {
@@ -113,8 +121,11 @@ class ScanViewModel(
         viewModelScope.launch { pageStore.delete(page) }
     }
 
-    /** Reads every page in order. A page that fails is left empty; if all fail, the scan says so. */
-    fun recognize() {
+    /**
+     * Reads every page in order and parses them, with breed names in [lang]. A page that fails is
+     * left empty; if all fail, the scan says so.
+     */
+    fun recognize(lang: Lang) {
         val pages = session.value.pages
         if (pages.isEmpty() || recognition?.isActive == true) return
         session.update { it.copy(phase = ScanPhase.Recognizing(0, pages.size), retaking = null) }
@@ -136,7 +147,9 @@ class ScanViewModel(
                 session.update { it.copy(phase = ScanPhase.Pages, message = ScanMessage.RECOGNITION_FAILED) }
             } else {
                 onRecognized(results)
-                session.update { it.copy(phase = ScanPhase.Recognized(results)) }
+                // A few dozen lines: quick enough for the main thread.
+                val draft = PassportParser.parse(results, today(), lang)
+                session.update { it.copy(phase = ScanPhase.Recognized(results, draft)) }
             }
         }
     }
@@ -209,6 +222,7 @@ class ScanViewModel(
                     container.pageStore,
                     container.settingsRepository,
                     container.pageRecognizer,
+                    today = { container.now().atZone(container.zone()).toLocalDate() },
                     onRecognized = { pages -> if (BuildConfig.DEBUG) container.ocrDumps.save(pages) },
                 )
             }

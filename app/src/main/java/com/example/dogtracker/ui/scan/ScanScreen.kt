@@ -90,7 +90,13 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.dogtracker.R
+import com.example.dogtracker.data.db.BuiltInProcedure
+import com.example.dogtracker.domain.profile.PetIdentifiers
+import com.example.dogtracker.parser.passport.PassportDraft
 import com.example.dogtracker.scan.ScanPage
+import com.example.dogtracker.ui.components.builtInProcedureName
+import com.example.dogtracker.ui.components.rememberShortDateFormatter
+import com.example.dogtracker.ui.components.toLang
 import com.example.dogtracker.ui.theme.Dimens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -118,6 +124,7 @@ private fun Activity?.canAskForCamera() =
 fun ScanScreen(viewModel: ScanViewModel, modifier: Modifier = Modifier) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     val activity = LocalActivity.current
     val scope = rememberCoroutineScope()
     var cameraGranted by remember { mutableStateOf(hasCameraPermission(context)) }
@@ -186,7 +193,7 @@ fun ScanScreen(viewModel: ScanViewModel, modifier: Modifier = Modifier) {
             onRetake = viewModel::retake,
             onCancelRetake = viewModel::cancelRetake,
             onDelete = viewModel::delete,
-            onRecognize = viewModel::recognize,
+            onRecognize = { viewModel.recognize(locale.toLang()) },
             onCancelRecognition = viewModel::cancelRecognition,
             onBackToPages = viewModel::backToPages,
             onMessageShown = viewModel::messageShown,
@@ -554,6 +561,35 @@ private fun MessageBanner(message: ScanMessage, onShown: () -> Unit, modifier: M
 
 private const val MESSAGE_MILLIS = 3_000L
 
+/** What the parser made of the pages; also a stand-in until the review screen (step E5). */
+@Composable
+private fun UnderstoodSummary(draft: PassportDraft) {
+    val dates = rememberShortDateFormatter()
+    val today = java.time.LocalDate.now()
+    val rows = buildList {
+        draft.name?.let { add(stringResource(R.string.profile_name) to it.value) }
+        draft.breed?.let { add(stringResource(R.string.profile_breed) to it.value) }
+        draft.birthDate?.let { add(stringResource(R.string.profile_birth) to dates.dayMonth(it.value, today)) }
+        draft.chipNumber?.let { add(stringResource(R.string.profile_chip) to PetIdentifiers.displayChip(it.value)) }
+        draft.tattooNumber?.let { add(stringResource(R.string.profile_tattoo) to it.value) }
+        draft.treatments.forEach { treatment ->
+            val date = treatment.date?.let { dates.dayMonth(it, today) }
+                ?: treatment.yearHint?.toString()
+                ?: stringResource(R.string.scan_date_unknown)
+            add(stringResource(builtInProcedureName(BuiltInProcedure.valueOf(treatment.kind.name))) to "${treatment.drug} · $date")
+        }
+    }
+    Surface(shape = RoundedCornerShape(16.dp), color = Color.White.copy(alpha = 0.12f), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(Dimens.cardPadding), verticalArrangement = Arrangement.spacedBy(Dimens.space4)) {
+            Text(stringResource(R.string.scan_understood_title), style = MaterialTheme.typography.titleMedium, color = OnCamera)
+            if (rows.isEmpty()) Text(stringResource(R.string.scan_understood_nothing), color = OnCameraDim)
+            rows.forEach { (label, value) ->
+                Text("$label: $value", style = MaterialTheme.typography.bodyLarge, color = OnCamera)
+            }
+        }
+    }
+}
+
 /** Covers the camera while pages are read; the camera stays bound so a cancel returns instantly. */
 @Composable
 private fun RecognizingOverlay(phase: ScanPhase.Recognizing, onCancel: () -> Unit) {
@@ -609,6 +645,7 @@ private fun RecognizedText(phase: ScanPhase.Recognized, onBack: () -> Unit, modi
             verticalArrangement = Arrangement.spacedBy(Dimens.space12),
             modifier = Modifier.weight(1f),
         ) {
+            item { UnderstoodSummary(phase.draft) }
             itemsIndexed(phase.pages) { index, page ->
                 Surface(shape = RoundedCornerShape(16.dp), color = Color.White.copy(alpha = 0.08f), modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(Dimens.cardPadding)) {
