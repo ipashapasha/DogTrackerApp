@@ -59,8 +59,10 @@ Android 11 (API 30) or newer is required; the app targets API 37.
 ./gradlew installDebug               # install on a connected device or emulator
 ./gradlew test                       # unit tests for all modules
 ./gradlew :parser:test               # parser tests only
-./gradlew connectedDebugAndroidTest  # instrumented tests (needs a device; uninstalls the app afterwards)
+scripts/device-tests.sh              # instrumented tests on a device, in shards, keeping the app and its data
+./gradlew connectedDebugAndroidTest  # the same through Gradle (uninstalls the app afterwards)
 ./gradlew lint                       # Android lint
+./gradlew createDebugUnitTestCoverageReport :parser:jacocoTestReport  # test coverage reports
 ```
 
 Speech recognition often isn't available on emulators. There, use the keyboard button: typed text goes through the same parser. On a phone, download the offline speech pack for your language in the system speech recognition settings so that recognition works without a network.

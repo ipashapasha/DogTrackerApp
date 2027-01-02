@@ -23,6 +23,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // JaCoCo for the JVM unit tests: ./gradlew createDebugUnitTestCoverageReport.
+            // Only the test tasks are instrumented; the debug APK itself stays as is.
+            enableUnitTestCoverage = true
+        }
         release {
             optimization {
                 enable = true

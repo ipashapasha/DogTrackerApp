@@ -38,7 +38,7 @@ class ProfileEditSheetTest {
         rule.onNodeWithText(context.getString(R.string.profile_chip)).performTextClearance()
         rule.onNodeWithText(context.getString(R.string.profile_chip)).performTextInput("250269604123456")
         rule.onNodeWithText(context.getString(R.string.profile_tattoo)).performScrollTo().performTextInput("ABC 1234")
-        rule.onNodeWithText(context.getString(R.string.history_save)).performClick()
+        rule.onNodeWithText(context.getString(R.string.history_save)).performScrollTo().performClick()
         rule.waitForIdle()
 
         val input = saved.single()
