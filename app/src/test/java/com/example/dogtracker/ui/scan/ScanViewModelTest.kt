@@ -1,5 +1,15 @@
 package com.example.dogtracker.ui.scan
 
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.Flow
+import com.example.dogtracker.scan.HandwritingReader
+import com.example.dogtracker.scan.AiStatus
+import com.example.dogtracker.scan.AiDownload
+import com.example.dogtracker.parser.passport.TreatmentDraft
+import com.example.dogtracker.parser.passport.PassportDraft
+import com.example.dogtracker.parser.passport.Found
+import com.example.dogtracker.parser.Confidence
+import com.example.dogtracker.domain.passport.PassportField
 import com.example.dogtracker.data.db.BuiltInProcedure
 import com.example.dogtracker.data.db.EventSource
 import com.example.dogtracker.data.db.ProcedureType
@@ -85,6 +95,27 @@ class ScanViewModelTest {
     }
     private lateinit var viewModel: ScanViewModel
 
+    /** The on-device model: unavailable unless a test says otherwise. */
+    private class FakeHandwriting : HandwritingReader {
+        var status = AiStatus.UNAVAILABLE
+        var gate: CompletableDeferred<Unit>? = null
+        val downloads = MutableSharedFlow<AiDownload>()
+        val read = mutableListOf<Int>()
+
+        override suspend fun status() = status
+        override fun download(): Flow<AiDownload> = downloads
+        override suspend fun read(page: ScanPage, index: Int, today: LocalDate): PassportDraft? {
+            gate?.await()
+            read += index
+            return PassportDraft(
+                name = Found("Арчи", Confidence.MEDIUM, index),
+                treatments = listOf(TreatmentDraft(ProcedureKind.VACCINE, "Nobivac", LocalDate.of(2026, 3, 1 + index), 2026, index)),
+            )
+        }
+    }
+
+    private val handwriting = FakeHandwriting()
+
     @Before
     fun setUp() {
         Dispatchers.setMain(StandardTestDispatcher())
@@ -92,7 +123,7 @@ class ScanViewModelTest {
             ProcedureType(id = i + 1L, dogId = 1, builtIn = kind, intervalDays = kind.defaultIntervalDays)
         }
         val imports = PassportImportRepository(DogRepository(daos.dogDao), daos.procedureTypeDao, daos.eventDao, { now }, { ZoneOffset.UTC })
-        viewModel = ScanViewModel(store, settings, recognizer, { LocalDate.of(2027, 1, 2) }, imports) { dumps += it }
+        viewModel = ScanViewModel(store, settings, recognizer, { LocalDate.of(2027, 1, 2) }, imports, handwriting) { dumps += it }
     }
 
     @After
@@ -318,6 +349,77 @@ class ScanViewModelTest {
         assertTrue(daos.events.value.isEmpty())
         assertNull(viewModel.importMessage.value)
         assertFalse(state().isOpen)
+    }
+
+    @Test
+    fun `without the model the review uses text recognition alone`() = runTest {
+        twoPages()
+        viewModel.recognize(Lang.RU)
+        advanceUntilIdle()
+
+        val phase = state().phase as ScanPhase.Review
+        assertFalse(phase.handwritingRead)
+        assertNull(phase.aiOffer)
+        assertNull(phase.review.field(PassportField.NAME))
+        assertTrue(handwriting.read.isEmpty())
+    }
+
+    @Test
+    fun `an available model reads each page after text recognition`() = runTest {
+        handwriting.status = AiStatus.AVAILABLE
+        handwriting.gate = CompletableDeferred()
+        twoPages()
+
+        viewModel.recognize(Lang.RU)
+        advanceUntilIdle()
+        assertEquals(ScanPhase.ReadingHandwriting(0, 2), state().phase)
+
+        handwriting.gate!!.complete(Unit)
+        advanceUntilIdle()
+        val phase = state().phase as ScanPhase.Review
+        assertTrue(phase.handwritingRead)
+        assertEquals("Арчи", phase.review.field(PassportField.NAME)?.value)
+        // OCR's two undated Nobivac entries get the model's dates.
+        assertEquals(listOf(LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 2)), phase.review.treatments.map { it.date })
+    }
+
+    @Test
+    fun `skipping the handwriting goes on with what was read so far`() = runTest {
+        handwriting.status = AiStatus.AVAILABLE
+        handwriting.gate = CompletableDeferred()
+        twoPages()
+        viewModel.recognize(Lang.RU)
+        advanceUntilIdle()
+
+        viewModel.skipHandwriting()
+        advanceUntilIdle()
+
+        val phase = state().phase as ScanPhase.Review
+        assertFalse(phase.handwritingRead)
+        assertTrue(handwriting.read.isEmpty())
+    }
+
+    @Test
+    fun `a downloadable model is offered, downloaded on request, then used on a re-read`() = runTest {
+        handwriting.status = AiStatus.DOWNLOADABLE
+        twoPages()
+        viewModel.recognize(Lang.RU)
+        advanceUntilIdle()
+        assertEquals(AiOffer.Downloadable, (state().phase as ScanPhase.Review).aiOffer)
+
+        viewModel.downloadModel()
+        advanceUntilIdle()
+        handwriting.downloads.emit(AiDownload.Progress(0.4f))
+        advanceUntilIdle()
+        assertEquals(AiOffer.Downloading(0.4f), (state().phase as ScanPhase.Review).aiOffer)
+        handwriting.downloads.emit(AiDownload.Done)
+        advanceUntilIdle()
+        assertEquals(AiOffer.Ready, (state().phase as ScanPhase.Review).aiOffer)
+
+        handwriting.status = AiStatus.AVAILABLE
+        viewModel.recognize(Lang.RU)
+        advanceUntilIdle()
+        assertTrue((state().phase as ScanPhase.Review).handwritingRead)
     }
 
     @Test

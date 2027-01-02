@@ -1,5 +1,7 @@
 package com.example.dogtracker.ui.scan
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
@@ -47,6 +49,8 @@ class ScanReviewContentTest {
         onToggleTreatment = { events += "toggle treatment $it" },
         onEditTreatment = { id, kind, drug, date -> events += "edit treatment $id $kind $drug $date" },
         onSaveReview = { events += "save" },
+        onDownloadModel = { events += "download" },
+        onRecognizeAgain = { events += "again" },
     )
 
     private val draft = PassportDraft(
@@ -60,8 +64,22 @@ class ScanReviewContentTest {
         ),
     )
 
-    private fun show(review: PassportReview, saving: Boolean = false, fillsForm: Boolean = false, unreadable: List<Int> = emptyList()) {
-        rule.setContent { DogTrackerTheme { ScanReviewContent(review, saving, actions, fillsForm = fillsForm, unreadablePages = unreadable) } }
+    private fun show(
+        review: PassportReview,
+        saving: Boolean = false,
+        fillsForm: Boolean = false,
+        unreadable: List<Int> = emptyList(),
+        handwritingRead: Boolean = false,
+        offer: AiOffer? = null,
+    ) {
+        rule.setContent {
+            DogTrackerTheme {
+                ScanReviewContent(
+                    review, saving, actions,
+                    fillsForm = fillsForm, unreadablePages = unreadable, handwritingRead = handwritingRead, aiOffer = offer,
+                )
+            }
+        }
     }
 
     private fun review() = PassportReview.from(
@@ -159,5 +177,32 @@ class ScanReviewContentTest {
         show(review())
         rule.onNode(isToggleable() and androidx.compose.ui.test.hasContentDescription(string(R.string.scan_review_item, string(R.string.profile_breed), "Australian Shepherd")))
             .assertIsOn()
+    }
+
+    @Test
+    fun theModelCanBeDownloadedFromTheReview() {
+        show(review(), offer = AiOffer.Downloadable)
+        rule.onNodeWithText(string(R.string.scan_ai_offer)).assertExists()
+        rule.onNodeWithText(string(R.string.scan_ai_download)).performClick()
+        assertEquals(listOf("download"), events)
+    }
+
+    @Test
+    fun theDownloadShowsItsProgressThenOffersAReRead() {
+        var offer by androidx.compose.runtime.mutableStateOf<AiOffer>(AiOffer.Downloading(0.42f))
+        rule.setContent { DogTrackerTheme { ScanReviewContent(review(), false, actions, aiOffer = offer) } }
+        rule.onNodeWithText(string(R.string.scan_ai_downloading_percent, 42)).assertExists()
+
+        offer = AiOffer.Ready
+        rule.onNodeWithText(string(R.string.scan_ai_recognize_again)).performClick()
+        offer = AiOffer.Failed
+        rule.onNodeWithText(string(R.string.scan_ai_retry)).performClick()
+        assertEquals(listOf("again", "download"), events)
+    }
+
+    @Test
+    fun aReviewWithTheModelsReadingSaysSo() {
+        show(review(), handwritingRead = true)
+        rule.onNodeWithText(string(R.string.scan_review_hint_ai)).assertExists()
     }
 }

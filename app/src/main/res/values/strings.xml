@@ -294,6 +294,17 @@
     <string name="scan_review_pick_date">укажите дату</string>
     <string name="scan_review_save">Сохранить</string>
     <string name="scan_review_fill">Заполнить</string>
+    <string name="scan_review_hint_ai">Рукопись прочитана Gemini Nano прямо на телефоне, но и модель ошибается: проверьте значения. Нажмите на строку, чтобы поправить.</string>
+    <string name="scan_reading_handwriting">Читаю рукопись: страница %1$d из %2$d</string>
+    <string name="scan_reading_skip">Пропустить</string>
+    <string name="scan_ai_offer">Этот телефон умеет читать рукопись и кириллицу с помощью Gemini Nano прямо на устройстве. Модель скачает система.</string>
+    <string name="scan_ai_download">Скачать</string>
+    <string name="scan_ai_downloading">Система скачивает модель…</string>
+    <string name="scan_ai_downloading_percent">Система скачивает модель: %1$d%%</string>
+    <string name="scan_ai_ready">Модель готова. Распознайте страницы ещё раз, чтобы прочитать рукопись.</string>
+    <string name="scan_ai_recognize_again">Распознать ещё раз</string>
+    <string name="scan_ai_failed">Не удалось скачать модель. Попробуйте позже.</string>
+    <string name="scan_ai_retry">Повторить</string>
     <string name="scan_review_unreadable">Почти не читается: страница %1$s. Переснимите ближе, без бликов и при хорошем свете.</string>
     <string name="scan_review_item">%1$s: %2$s</string>
     <string name="scan_treatment_title">Запись из паспорта</string>

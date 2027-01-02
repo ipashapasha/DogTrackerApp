@@ -152,6 +152,7 @@ fun ScanScreen(viewModel: ScanViewModel, modifier: Modifier = Modifier) {
     BackHandler {
         when {
             state.phase is ScanPhase.Recognizing -> viewModel.cancelRecognition()
+            state.phase is ScanPhase.ReadingHandwriting -> viewModel.skipHandwriting()
             state.phase is ScanPhase.Review -> viewModel.backToPages()
             state.retaking != null -> viewModel.cancelRetake()
             else -> close()
@@ -203,6 +204,9 @@ fun ScanScreen(viewModel: ScanViewModel, modifier: Modifier = Modifier) {
             onToggleTreatment = viewModel::toggleTreatment,
             onEditTreatment = viewModel::editTreatment,
             onSaveReview = viewModel::saveReview,
+            onSkipHandwriting = viewModel::skipHandwriting,
+            onDownloadModel = viewModel::downloadModel,
+            onRecognizeAgain = { viewModel.recognize(locale.toLang()) },
             onMessageShown = viewModel::messageShown,
         ),
         modifier = modifier,
@@ -257,6 +261,9 @@ class ScanActions(
     val onToggleTreatment: (id: Int) -> Unit = {},
     val onEditTreatment: (id: Int, ProcedureKind, drug: String, LocalDate?) -> Unit = { _, _, _, _ -> },
     val onSaveReview: () -> Unit = {},
+    val onSkipHandwriting: () -> Unit = {},
+    val onDownloadModel: () -> Unit = {},
+    val onRecognizeAgain: () -> Unit = {},
     val onMessageShown: () -> Unit = {},
 )
 
@@ -284,6 +291,8 @@ fun ScanContent(
                 actions = actions,
                 fillsForm = state.origin == ScanOrigin.ONBOARDING,
                 unreadablePages = phase.unreadablePages,
+                handwritingRead = phase.handwritingRead,
+                aiOffer = phase.aiOffer,
             )
             state.message?.let { message ->
                 MessageBanner(message, actions.onMessageShown, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 64.dp))
@@ -319,7 +328,22 @@ fun ScanContent(
             CappedFontScale { BottomBar(state, camera == CameraAccess.Granted, actions, onOpenPage = { openPage = it }) }
         }
 
-        (state.phase as? ScanPhase.Recognizing)?.let { RecognizingOverlay(it, actions.onCancelRecognition) }
+        (state.phase as? ScanPhase.Recognizing)?.let {
+            RecognizingOverlay(
+                text = stringResource(R.string.scan_recognizing, minOf(it.done + 1, it.total), it.total),
+                progress = it.done.toFloat() / it.total.coerceAtLeast(1),
+                action = stringResource(R.string.scan_recognize_cancel),
+                onAction = actions.onCancelRecognition,
+            )
+        }
+        (state.phase as? ScanPhase.ReadingHandwriting)?.let {
+            RecognizingOverlay(
+                text = stringResource(R.string.scan_reading_handwriting, minOf(it.done + 1, it.total), it.total),
+                progress = it.done.toFloat() / it.total.coerceAtLeast(1),
+                action = stringResource(R.string.scan_reading_skip),
+                onAction = actions.onSkipHandwriting,
+            )
+        }
 
         state.message?.let { message ->
             MessageBanner(message, actions.onMessageShown, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 64.dp))
@@ -588,7 +612,7 @@ private const val MESSAGE_MILLIS = 3_000L
 
 /** Covers the camera while pages are read; the camera stays bound so a cancel returns instantly. */
 @Composable
-private fun RecognizingOverlay(phase: ScanPhase.Recognizing, onCancel: () -> Unit) {
+private fun RecognizingOverlay(text: String, progress: Float, action: String, onAction: () -> Unit) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
@@ -599,21 +623,21 @@ private fun RecognizingOverlay(phase: ScanPhase.Recognizing, onCancel: () -> Uni
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(Dimens.screenEdge)) {
             CircularProgressIndicator(
-                progress = { if (phase.total == 0) 0f else phase.done.toFloat() / phase.total },
+                progress = { progress },
                 color = OnCamera,
                 trackColor = OnCameraDim.copy(alpha = 0.3f),
             )
             Spacer(Modifier.height(Dimens.space16))
             Text(
-                text = stringResource(R.string.scan_recognizing, minOf(phase.done + 1, phase.total), phase.total),
+                text = text,
                 style = MaterialTheme.typography.titleMedium,
                 color = OnCamera,
                 // TalkBack announces each page as it's read.
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
             Spacer(Modifier.height(Dimens.space16))
-            OutlinedButton(onClick = onCancel, border = BorderStroke(1.dp, OnCameraDim)) {
-                Text(stringResource(R.string.scan_recognize_cancel), color = OnCamera)
+            OutlinedButton(onClick = onAction, border = BorderStroke(1.dp, OnCameraDim)) {
+                Text(action, color = OnCamera)
             }
         }
     }

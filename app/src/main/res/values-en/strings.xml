@@ -262,6 +262,17 @@
     <string name="scan_review_pick_date">set the date</string>
     <string name="scan_review_save">Save</string>
     <string name="scan_review_fill">Fill in</string>
+    <string name="scan_review_hint_ai">The handwriting was read by Gemini Nano right on the phone, but the model makes mistakes too: check the values. Tap a row to correct it.</string>
+    <string name="scan_reading_handwriting">Reading handwriting: page %1$d of %2$d</string>
+    <string name="scan_reading_skip">Skip</string>
+    <string name="scan_ai_offer">This phone can read handwriting and Cyrillic with Gemini Nano, right on the device. The system will download the model.</string>
+    <string name="scan_ai_download">Download</string>
+    <string name="scan_ai_downloading">The system is downloading the model…</string>
+    <string name="scan_ai_downloading_percent">The system is downloading the model: %1$d%%</string>
+    <string name="scan_ai_ready">The model is ready. Recognize the pages again to read the handwriting.</string>
+    <string name="scan_ai_recognize_again">Recognize again</string>
+    <string name="scan_ai_failed">Couldn\'t download the model. Try again later.</string>
+    <string name="scan_ai_retry">Try again</string>
     <string name="scan_review_unreadable">Barely readable: page %1$s. Retake closer, without glare and in good light.</string>
     <string name="scan_review_item">%1$s: %2$s</string>
     <string name="scan_treatment_title">Passport entry</string>

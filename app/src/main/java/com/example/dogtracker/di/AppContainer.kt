@@ -17,6 +17,7 @@ import com.example.dogtracker.data.settings.settingsDataStore
 import com.example.dogtracker.reminders.AndroidReminderNotifier
 import com.example.dogtracker.reminders.ReminderScheduler
 import com.example.dogtracker.scan.AndroidPageStore
+import com.example.dogtracker.scan.GeminiNanoReader
 import com.example.dogtracker.scan.MlKitPageRecognizer
 import com.example.dogtracker.scan.OcrDumps
 import kotlinx.coroutines.CoroutineScope
@@ -84,6 +85,8 @@ class AppContainer(context: Context) {
     )
 
     val pageRecognizer by lazy { MlKitPageRecognizer() }
+
+    val handwritingReader by lazy { GeminiNanoReader() }
 
     /** Debug builds only (see ScanViewModel). */
     val ocrDumps by lazy { OcrDumps(context) }

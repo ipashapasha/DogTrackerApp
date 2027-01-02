@@ -25,6 +25,7 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -82,6 +83,9 @@ fun ScanReviewContent(
     fillsForm: Boolean = false,
     /** Pages (indices) that gave almost no text: suggested for a retake. */
     unreadablePages: List<Int> = emptyList(),
+    /** The on-device model read the handwriting too. */
+    handwritingRead: Boolean = false,
+    aiOffer: AiOffer? = null,
 ) {
     var editingField by rememberSaveable { mutableStateOf<PassportField?>(null) }
     var editingTreatment by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -106,7 +110,13 @@ fun ScanReviewContent(
                 )
                 Spacer(Modifier.padding(top = Dimens.space8))
                 Text(
-                    text = stringResource(if (review.isEmpty) R.string.scan_review_nothing else R.string.scan_review_hint),
+                    text = stringResource(
+                        when {
+                            review.isEmpty -> R.string.scan_review_nothing
+                            handwritingRead -> R.string.scan_review_hint_ai
+                            else -> R.string.scan_review_hint
+                        },
+                    ),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -120,6 +130,10 @@ fun ScanReviewContent(
                             modifier = Modifier.padding(Dimens.cardPadding),
                         )
                     }
+                }
+                aiOffer?.let {
+                    Spacer(Modifier.padding(top = Dimens.space12))
+                    AiOfferCard(it, onDownload = actions.onDownloadModel, onRecognizeAgain = actions.onRecognizeAgain)
                 }
             }
             if (review.fields.isNotEmpty()) {
@@ -192,6 +206,33 @@ fun ScanReviewContent(
                 },
                 onDismiss = { editingTreatment = null },
             )
+        }
+    }
+}
+
+/** Offers the on-device model for handwriting: download (by the system), its progress, then a re-read. */
+@Composable
+private fun AiOfferCard(offer: AiOffer, onDownload: () -> Unit, onRecognizeAgain: () -> Unit) {
+    Surface(shape = DogShapes.card, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(Dimens.cardPadding), verticalArrangement = Arrangement.spacedBy(Dimens.space8)) {
+            val text = when (offer) {
+                AiOffer.Downloadable -> stringResource(R.string.scan_ai_offer)
+                is AiOffer.Downloading -> offer.fraction
+                    ?.let { stringResource(R.string.scan_ai_downloading_percent, (it * 100).toInt()) }
+                    ?: stringResource(R.string.scan_ai_downloading)
+                AiOffer.Ready -> stringResource(R.string.scan_ai_ready)
+                AiOffer.Failed -> stringResource(R.string.scan_ai_failed)
+            }
+            Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            when (offer) {
+                AiOffer.Downloadable, AiOffer.Failed -> Button(onClick = onDownload) {
+                    Text(stringResource(if (offer == AiOffer.Failed) R.string.scan_ai_retry else R.string.scan_ai_download))
+                }
+                is AiOffer.Downloading -> offer.fraction
+                    ?.let { LinearProgressIndicator(progress = { it }, modifier = Modifier.fillMaxWidth()) }
+                    ?: LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                AiOffer.Ready -> Button(onClick = onRecognizeAgain) { Text(stringResource(R.string.scan_ai_recognize_again)) }
+            }
         }
     }
 }

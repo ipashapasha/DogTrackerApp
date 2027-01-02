@@ -47,6 +47,7 @@ class ScanContentTest {
         onToggleTreatment = { events += "toggle treatment $it" },
         onEditTreatment = { id, kind, drug, date -> events += "edit treatment $id $kind $drug $date" },
         onSaveReview = { events += "save" },
+        onSkipHandwriting = { events += "skip handwriting" },
     )
     // Page files don't exist here; the thumbnails just stay empty.
     private val twoPages = ScanUiState(origin = ScanOrigin.PET, pages = listOf(ScanPage(1, "/none/1.jpg"), ScanPage(2, "/none/2.jpg")))
@@ -126,5 +127,14 @@ class ScanContentTest {
         rule.onNodeWithText(string(R.string.scan_recognizing, 2, 2)).assertExists()
         rule.onNodeWithText(string(R.string.scan_recognize_cancel)).performClick()
         assertEquals(listOf("cancel recognition"), events)
+    }
+
+    @Test
+    fun readingTheHandwritingCanBeSkipped() {
+        state = twoPages.copy(phase = ScanPhase.ReadingHandwriting(done = 0, total = 2))
+        show(CameraAccess.Granted)
+        rule.onNodeWithText(string(R.string.scan_reading_handwriting, 1, 2)).assertExists()
+        rule.onNodeWithText(string(R.string.scan_reading_skip)).performClick()
+        assertEquals(listOf("skip handwriting"), events)
     }
 }
