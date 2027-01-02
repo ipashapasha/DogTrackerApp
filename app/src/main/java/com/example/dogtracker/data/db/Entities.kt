@@ -80,7 +80,14 @@ data class ProcedureType(
 
 enum class EventKind { PROCEDURE, WEIGHT, NOTE }
 
-enum class EventSource { VOICE, TAP, TEXT }
+enum class EventSource {
+    VOICE,
+    TAP,
+    TEXT,
+
+    /** Read from the paper pet passport (passport scan). */
+    SCAN,
+}
 
 @Entity(
     tableName = "events",

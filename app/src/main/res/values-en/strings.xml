@@ -155,6 +155,7 @@
     <string name="history_source_voice">by voice</string>
     <string name="history_source_tap">by tap</string>
     <string name="history_source_text">typed</string>
+    <string name="history_source_scan">from the passport</string>
     <string name="history_weight_month">%1$s over a month</string>
     <string name="history_weight_previous">%1$s since last time</string>
     <string name="history_edit">Edit</string>
@@ -249,13 +250,28 @@
     <string name="scan_message_recognition_failed">Couldn\'t read the pages. Try retaking them in good light.</string>
     <string name="scan_recognizing">Reading page %1$d of %2$d</string>
     <string name="scan_recognize_cancel">Cancel</string>
-    <string name="scan_recognized_title">Recognized text</string>
-    <string name="scan_recognized_barcodes">Barcodes: %1$s</string>
-    <string name="scan_recognized_empty">No text found</string>
     <string name="scan_recognized_back">Back to pages</string>
-    <string name="scan_understood_title">What was understood</string>
-    <string name="scan_understood_nothing">Nothing found</string>
-    <string name="scan_date_unknown">date unreadable</string>
+    <string name="scan_review_title">Check what was found</string>
+    <string name="scan_review_hint">Tick what to save. Handwriting is read with mistakes: tap a row to correct it.</string>
+    <string name="scan_review_nothing">Nothing was found in the passport. Retake the pages closer and in good light.</string>
+    <string name="scan_review_profile">Profile</string>
+    <string name="scan_review_treatments">Vaccinations and treatments</string>
+    <string name="scan_review_now">now: %1$s</string>
+    <string name="scan_review_check">check: handwritten</string>
+    <string name="scan_review_already">already recorded</string>
+    <string name="scan_review_pick_date">set the date</string>
+    <string name="scan_review_save">Save</string>
+    <string name="scan_treatment_title">Passport entry</string>
+    <string name="scan_message_import_failed">Couldn\'t save. Please try again.</string>
+    <string name="scan_imported_profile">Profile updated from the passport</string>
+    <plurals name="scan_imported_records">
+        <item quantity="one">Added %1$d record from the passport</item>
+        <item quantity="other">Added %1$d records from the passport</item>
+    </plurals>
+    <plurals name="scan_imported_both">
+        <item quantity="one">Profile updated and %1$d record added from the passport</item>
+        <item quantity="other">Profile updated and %1$d records added from the passport</item>
+    </plurals>
     <string name="profile_photo_pick">Choose photo</string>
     <string name="profile_photo_remove">Remove photo</string>
     <string name="profile_photo">Pet photo</string>

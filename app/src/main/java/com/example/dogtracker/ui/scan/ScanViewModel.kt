@@ -8,10 +8,15 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.dogtracker.BuildConfig
 import com.example.dogtracker.DogTrackerApplication
+import com.example.dogtracker.data.repo.PassportImport
+import com.example.dogtracker.data.repo.PassportImportRepository
 import com.example.dogtracker.data.settings.SettingsRepository
+import com.example.dogtracker.domain.passport.PassportField
+import com.example.dogtracker.domain.passport.PassportReview
+import com.example.dogtracker.domain.passport.PassportReviewEdits
 import com.example.dogtracker.parser.Lang
+import com.example.dogtracker.parser.ProcedureKind
 import com.example.dogtracker.parser.passport.PageText
-import com.example.dogtracker.parser.passport.PassportDraft
 import com.example.dogtracker.parser.passport.PassportParser
 import com.example.dogtracker.scan.PageRecognizer
 import com.example.dogtracker.scan.PageSource
@@ -33,7 +38,7 @@ import kotlin.coroutines.cancellation.CancellationException
 enum class ScanOrigin { PET, ONBOARDING }
 
 /** A one-time message on the scan screen. */
-enum class ScanMessage { SAVE_FAILED, TOO_MANY_PAGES, CAMERA_FAILED, RECOGNITION_FAILED }
+enum class ScanMessage { SAVE_FAILED, TOO_MANY_PAGES, CAMERA_FAILED, RECOGNITION_FAILED, IMPORT_FAILED }
 
 sealed interface ScanPhase {
     /** Taking pages. */
@@ -41,12 +46,12 @@ sealed interface ScanPhase {
 
     data class Recognizing(val done: Int, val total: Int) : ScanPhase
 
-    /**
-     * What each page says, in page order (a page that couldn't be read has no lines), and what
-     * the parser understood from them.
-     */
-    data class Recognized(val pages: List<PageText>, val draft: PassportDraft) : ScanPhase
+    /** What the pages gave, for the user to check and correct before saving. */
+    data class Review(val review: PassportReview, val saving: Boolean = false) : ScanPhase
 }
+
+/** "Добавлено из паспорта…" with an undo, shown after the scan closed. */
+data class PassportImportMessage(val import: PassportImport, val records: Int)
 
 data class ScanUiState(
     /** Null while no scan is open. */
@@ -73,11 +78,17 @@ class ScanViewModel(
     private val settingsRepository: SettingsRepository,
     private val recognizer: PageRecognizer,
     private val today: () -> LocalDate,
+    private val imports: PassportImportRepository,
     /** Debug builds keep a copy of what was recognized, for building parser test fixtures. */
     private val onRecognized: suspend (List<PageText>) -> Unit = {},
 ) : ViewModel() {
     private val session = MutableStateFlow(ScanUiState())
     private var recognition: Job? = null
+    /** Days already recorded per procedure, for telling duplicates while the review is edited. */
+    private var recorded: Map<ProcedureKind, Set<LocalDate>> = emptyMap()
+
+    private val _importMessage = MutableStateFlow<PassportImportMessage?>(null)
+    val importMessage: StateFlow<PassportImportMessage?> = _importMessage
 
     val uiState: StateFlow<ScanUiState> =
         combine(session, settingsRepository.cameraPermissionAsked) { state, asked -> state.copy(cameraPermissionAsked = asked) }
@@ -149,7 +160,8 @@ class ScanViewModel(
                 onRecognized(results)
                 // A few dozen lines: quick enough for the main thread.
                 val draft = PassportParser.parse(results, today(), lang)
-                session.update { it.copy(phase = ScanPhase.Recognized(results, draft)) }
+                recorded = imports.recorded()
+                session.update { it.copy(phase = ScanPhase.Review(imports.review(draft, today()))) }
             }
         }
     }
@@ -159,8 +171,48 @@ class ScanViewModel(
         session.update { it.copy(phase = ScanPhase.Pages) }
     }
 
-    /** From the result back to the pages, to add or retake some. */
+    /** From the review back to the pages, to add or retake some; recognizing again rebuilds the review. */
     fun backToPages() = session.update { it.copy(phase = ScanPhase.Pages) }
+
+    fun toggleField(field: PassportField) = editReview { PassportReviewEdits.toggleField(it, field) }
+
+    fun editField(field: PassportField, value: String) = editReview { PassportReviewEdits.editField(it, field, value) }
+
+    fun toggleTreatment(id: Int) = editReview { PassportReviewEdits.toggleTreatment(it, id) }
+
+    fun editTreatment(id: Int, kind: ProcedureKind, drug: String, date: LocalDate?) =
+        editReview { PassportReviewEdits.editTreatment(it, id, kind, drug, date, recorded) }
+
+    /** Saves what's checked in one go and closes the scan; the app offers an undo. */
+    fun saveReview() {
+        val phase = session.value.phase as? ScanPhase.Review ?: return
+        if (phase.saving || !phase.review.canSave) return
+        session.update { it.copy(phase = phase.copy(saving = true)) }
+        viewModelScope.launch {
+            try {
+                val result = imports.import(phase.review)
+                _importMessage.value = PassportImportMessage(result, result.eventIds.size)
+                close()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                session.update { it.copy(phase = phase.copy(saving = false), message = ScanMessage.IMPORT_FAILED) }
+            }
+        }
+    }
+
+    fun undoImport(message: PassportImportMessage) {
+        _importMessage.update { if (it == message) null else it }
+        viewModelScope.launch { imports.undo(message.import) }
+    }
+
+    /** The snackbar timed out or was swiped away; the import stays. */
+    fun importMessageDismissed(message: PassportImportMessage) = _importMessage.update { if (it == message) null else it }
+
+    private fun editReview(change: (PassportReview) -> PassportReview) = session.update { state ->
+        val phase = state.phase as? ScanPhase.Review ?: return@update state
+        if (phase.saving) state else state.copy(phase = phase.copy(review = change(phase.review)))
+    }
 
     fun messageShown() = session.update { it.copy(message = null) }
 
@@ -223,6 +275,7 @@ class ScanViewModel(
                     container.settingsRepository,
                     container.pageRecognizer,
                     today = { container.now().atZone(container.zone()).toLocalDate() },
+                    imports = container.passportImportRepository,
                     onRecognized = { pages -> if (BuildConfig.DEBUG) container.ocrDumps.save(pages) },
                 )
             }

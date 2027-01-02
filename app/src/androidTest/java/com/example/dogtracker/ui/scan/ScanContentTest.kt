@@ -13,12 +13,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.example.dogtracker.R
 import com.example.dogtracker.parser.Confidence
 import com.example.dogtracker.parser.ProcedureKind
-import com.example.dogtracker.parser.passport.Box
 import com.example.dogtracker.parser.passport.Found
 import com.example.dogtracker.parser.passport.PassportDraft
 import com.example.dogtracker.parser.passport.TreatmentDraft
-import com.example.dogtracker.parser.passport.PageText
-import com.example.dogtracker.parser.passport.TextLine
 import com.example.dogtracker.scan.ScanPage
 import com.example.dogtracker.ui.theme.DogTrackerTheme
 import org.junit.Assert.assertEquals
@@ -45,6 +42,11 @@ class ScanContentTest {
         onRecognize = { events += "recognize" },
         onCancelRecognition = { events += "cancel recognition" },
         onBackToPages = { events += "back to pages" },
+        onToggleField = { events += "toggle $it" },
+        onEditField = { field, value -> events += "edit $field $value" },
+        onToggleTreatment = { events += "toggle treatment $it" },
+        onEditTreatment = { id, kind, drug, date -> events += "edit treatment $id $kind $drug $date" },
+        onSaveReview = { events += "save" },
     )
     // Page files don't exist here; the thumbnails just stay empty.
     private val twoPages = ScanUiState(origin = ScanOrigin.PET, pages = listOf(ScanPage(1, "/none/1.jpg"), ScanPage(2, "/none/2.jpg")))
@@ -124,30 +126,5 @@ class ScanContentTest {
         rule.onNodeWithText(string(R.string.scan_recognizing, 2, 2)).assertExists()
         rule.onNodeWithText(string(R.string.scan_recognize_cancel)).performClick()
         assertEquals(listOf("cancel recognition"), events)
-    }
-
-    @Test
-    fun theRecognizedTextIsShownPageByPage() {
-        state = twoPages.copy(
-            phase = ScanPhase.Recognized(
-                listOf(
-                    PageText(100, 100, listOf(TextLine("NOBIVAC RABIES", Box(0, 0, 10, 10))), barcodes = listOf("643098100012345")),
-                    PageText(100, 100, emptyList()),
-                ),
-                PassportDraft(
-                    chipNumber = Found("643094100012345", Confidence.HIGH, 0),
-                    treatments = listOf(TreatmentDraft(ProcedureKind.VACCINE, "Nobivac Rabies", date = null, yearHint = 2023, page = 0)),
-                ),
-            ),
-        )
-        show(CameraAccess.Granted)
-        rule.onNodeWithText("NOBIVAC RABIES").assertExists()
-        rule.onNodeWithText(string(R.string.scan_understood_title)).assertExists()
-        rule.onNodeWithText(string(R.string.profile_chip) + ": 643 094 100 012 345").assertExists()
-        rule.onNodeWithText(string(R.string.procedure_vaccine) + ": Nobivac Rabies · 2023").assertExists()
-        rule.onNodeWithText(string(R.string.scan_recognized_barcodes, "643098100012345")).assertExists()
-        rule.onNodeWithText(string(R.string.scan_recognized_empty)).assertExists()
-        rule.onNodeWithText(string(R.string.scan_recognized_back)).performClick()
-        assertEquals(listOf("back to pages"), events)
     }
 }

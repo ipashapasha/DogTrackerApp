@@ -66,6 +66,7 @@ import com.example.dogtracker.ui.onboarding.OnboardingScreen
 import com.example.dogtracker.ui.onboarding.OnboardingStep
 import com.example.dogtracker.ui.onboarding.OnboardingViewModel
 import com.example.dogtracker.ui.theme.DogTrackerTheme
+import com.example.dogtracker.ui.scan.PassportImportSnackbarEffect
 import com.example.dogtracker.ui.scan.ScanOrigin
 import com.example.dogtracker.ui.scan.ScanScreen
 import com.example.dogtracker.ui.scan.ScanViewModel
@@ -143,6 +144,7 @@ fun DogTrackerApp(
     scanViewModel: ScanViewModel = viewModel(factory = ScanViewModel.Factory),
 ) {
     val scanState by scanViewModel.uiState.collectAsStateWithLifecycle()
+    val importMessage by scanViewModel.importMessage.collectAsStateWithLifecycle()
     val showOnboarding by onboardingViewModel.show.collectAsStateWithLifecycle()
     val locale = LocalConfiguration.current.locales[0]
     val currentLocale by rememberUpdatedState(locale)
@@ -214,6 +216,12 @@ fun DogTrackerApp(
             snackbarHostState = snackbarHostState,
             onUndo = voiceViewModel::undo,
             onDismissed = voiceViewModel::undoDismissed,
+        )
+        PassportImportSnackbarEffect(
+            message = importMessage,
+            snackbarHostState = snackbarHostState,
+            onUndo = scanViewModel::undoImport,
+            onDismissed = scanViewModel::importMessageDismissed,
         )
     }
 }

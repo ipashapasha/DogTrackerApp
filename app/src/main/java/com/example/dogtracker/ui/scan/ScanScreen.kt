@@ -90,18 +90,16 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.dogtracker.R
-import com.example.dogtracker.data.db.BuiltInProcedure
-import com.example.dogtracker.domain.profile.PetIdentifiers
-import com.example.dogtracker.parser.passport.PassportDraft
+import com.example.dogtracker.domain.passport.PassportField
+import com.example.dogtracker.parser.ProcedureKind
 import com.example.dogtracker.scan.ScanPage
-import com.example.dogtracker.ui.components.builtInProcedureName
-import com.example.dogtracker.ui.components.rememberShortDateFormatter
 import com.example.dogtracker.ui.components.toLang
 import com.example.dogtracker.ui.theme.Dimens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.time.LocalDate
 import kotlin.math.max
 
 /** Passport pages are portrait, about A6 (105 × 148 mm). */
@@ -151,12 +149,13 @@ fun ScanScreen(viewModel: ScanViewModel, modifier: Modifier = Modifier) {
     BackHandler {
         when {
             state.phase is ScanPhase.Recognizing -> viewModel.cancelRecognition()
-            state.phase is ScanPhase.Recognized -> viewModel.backToPages()
+            state.phase is ScanPhase.Review -> viewModel.backToPages()
             state.retaking != null -> viewModel.cancelRetake()
             else -> close()
         }
     }
-    DarkStatusBarIcons()
+    // The camera is dark; the review is a regular light (or dark-theme) form.
+    if (state.phase !is ScanPhase.Review) DarkStatusBarIcons()
 
     ScanContent(
         state = state,
@@ -196,6 +195,11 @@ fun ScanScreen(viewModel: ScanViewModel, modifier: Modifier = Modifier) {
             onRecognize = { viewModel.recognize(locale.toLang()) },
             onCancelRecognition = viewModel::cancelRecognition,
             onBackToPages = viewModel::backToPages,
+            onToggleField = viewModel::toggleField,
+            onEditField = viewModel::editField,
+            onToggleTreatment = viewModel::toggleTreatment,
+            onEditTreatment = viewModel::editTreatment,
+            onSaveReview = viewModel::saveReview,
             onMessageShown = viewModel::messageShown,
         ),
         modifier = modifier,
@@ -245,6 +249,11 @@ class ScanActions(
     val onRecognize: () -> Unit = {},
     val onCancelRecognition: () -> Unit = {},
     val onBackToPages: () -> Unit = {},
+    val onToggleField: (PassportField) -> Unit = {},
+    val onEditField: (PassportField, String) -> Unit = { _, _ -> },
+    val onToggleTreatment: (id: Int) -> Unit = {},
+    val onEditTreatment: (id: Int, ProcedureKind, drug: String, LocalDate?) -> Unit = { _, _, _, _ -> },
+    val onSaveReview: () -> Unit = {},
     val onMessageShown: () -> Unit = {},
 )
 
@@ -264,8 +273,13 @@ fun ScanContent(
 ) {
     var openPage by rememberSaveable { mutableStateOf<Int?>(null) }
 
-    (state.phase as? ScanPhase.Recognized)?.let { recognized ->
-        RecognizedText(recognized, actions.onBackToPages, modifier)
+    (state.phase as? ScanPhase.Review)?.let { phase ->
+        Box(modifier.fillMaxSize()) {
+            ScanReviewContent(phase.review, phase.saving, actions)
+            state.message?.let { message ->
+                MessageBanner(message, actions.onMessageShown, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 64.dp))
+            }
+        }
         return
     }
 
@@ -543,6 +557,7 @@ private fun MessageBanner(message: ScanMessage, onShown: () -> Unit, modifier: M
         ScanMessage.TOO_MANY_PAGES -> pluralStringResource(R.plurals.scan_message_too_many, ScanViewModel.MAX_PAGES, ScanViewModel.MAX_PAGES)
         ScanMessage.CAMERA_FAILED -> stringResource(R.string.scan_message_camera_failed)
         ScanMessage.RECOGNITION_FAILED -> stringResource(R.string.scan_message_recognition_failed)
+        ScanMessage.IMPORT_FAILED -> stringResource(R.string.scan_message_import_failed)
     }
     LaunchedEffect(message) {
         kotlinx.coroutines.delay(MESSAGE_MILLIS)
@@ -560,35 +575,6 @@ private fun MessageBanner(message: ScanMessage, onShown: () -> Unit, modifier: M
 }
 
 private const val MESSAGE_MILLIS = 3_000L
-
-/** What the parser made of the pages; also a stand-in until the review screen (step E5). */
-@Composable
-private fun UnderstoodSummary(draft: PassportDraft) {
-    val dates = rememberShortDateFormatter()
-    val today = java.time.LocalDate.now()
-    val rows = buildList {
-        draft.name?.let { add(stringResource(R.string.profile_name) to it.value) }
-        draft.breed?.let { add(stringResource(R.string.profile_breed) to it.value) }
-        draft.birthDate?.let { add(stringResource(R.string.profile_birth) to dates.dayMonth(it.value, today)) }
-        draft.chipNumber?.let { add(stringResource(R.string.profile_chip) to PetIdentifiers.displayChip(it.value)) }
-        draft.tattooNumber?.let { add(stringResource(R.string.profile_tattoo) to it.value) }
-        draft.treatments.forEach { treatment ->
-            val date = treatment.date?.let { dates.dayMonth(it, today) }
-                ?: treatment.yearHint?.toString()
-                ?: stringResource(R.string.scan_date_unknown)
-            add(stringResource(builtInProcedureName(BuiltInProcedure.valueOf(treatment.kind.name))) to "${treatment.drug} · $date")
-        }
-    }
-    Surface(shape = RoundedCornerShape(16.dp), color = Color.White.copy(alpha = 0.12f), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(Dimens.cardPadding), verticalArrangement = Arrangement.spacedBy(Dimens.space4)) {
-            Text(stringResource(R.string.scan_understood_title), style = MaterialTheme.typography.titleMedium, color = OnCamera)
-            if (rows.isEmpty()) Text(stringResource(R.string.scan_understood_nothing), color = OnCameraDim)
-            rows.forEach { (label, value) ->
-                Text("$label: $value", style = MaterialTheme.typography.bodyLarge, color = OnCamera)
-            }
-        }
-    }
-}
 
 /** Covers the camera while pages are read; the camera stays bound so a cancel returns instantly. */
 @Composable
@@ -618,62 +604,6 @@ private fun RecognizingOverlay(phase: ScanPhase.Recognizing, onCancel: () -> Uni
                 Text(stringResource(R.string.scan_recognize_cancel), color = OnCamera)
             }
         }
-    }
-}
-
-/**
- * The raw recognized text, page by page. A stand-in until the review screen (step E5) shows what
- * was understood instead; it lets the recognition be judged on a real passport meanwhile.
- */
-@Composable
-private fun RecognizedText(phase: ScanPhase.Recognized, onBack: () -> Unit, modifier: Modifier = Modifier) {
-    Column(
-        modifier
-            .fillMaxSize()
-            .background(CameraBackground)
-            .statusBarsPadding()
-            .navigationBarsPadding(),
-    ) {
-        Text(
-            text = stringResource(R.string.scan_recognized_title),
-            style = MaterialTheme.typography.headlineSmall,
-            color = OnCamera,
-            modifier = Modifier.padding(horizontal = Dimens.screenEdge, vertical = Dimens.space16),
-        )
-        androidx.compose.foundation.lazy.LazyColumn(
-            contentPadding = PaddingValues(horizontal = Dimens.screenEdge),
-            verticalArrangement = Arrangement.spacedBy(Dimens.space12),
-            modifier = Modifier.weight(1f),
-        ) {
-            item { UnderstoodSummary(phase.draft) }
-            itemsIndexed(phase.pages) { index, page ->
-                Surface(shape = RoundedCornerShape(16.dp), color = Color.White.copy(alpha = 0.08f), modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(Dimens.cardPadding)) {
-                        Text(stringResource(R.string.scan_page, index + 1), style = MaterialTheme.typography.titleMedium, color = OnCamera)
-                        Spacer(Modifier.height(Dimens.space8))
-                        if (page.barcodes.isNotEmpty()) {
-                            Text(
-                                stringResource(R.string.scan_recognized_barcodes, page.barcodes.joinToString()),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.inversePrimary,
-                            )
-                        }
-                        Text(
-                            text = page.lines.joinToString("\n") { it.text }.ifEmpty { stringResource(R.string.scan_recognized_empty) },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = OnCameraDim,
-                        )
-                    }
-                }
-            }
-        }
-        Button(
-            onClick = onBack,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(Dimens.screenEdge)
-                .heightIn(min = Dimens.minTouchTarget),
-        ) { Text(stringResource(R.string.scan_recognized_back)) }
     }
 }
 

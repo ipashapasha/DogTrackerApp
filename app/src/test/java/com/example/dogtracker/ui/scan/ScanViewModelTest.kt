@@ -1,6 +1,12 @@
 package com.example.dogtracker.ui.scan
 
+import com.example.dogtracker.data.db.BuiltInProcedure
+import com.example.dogtracker.data.db.EventSource
+import com.example.dogtracker.data.db.ProcedureType
+import com.example.dogtracker.data.repo.DogRepository
+import com.example.dogtracker.data.repo.PassportImportRepository
 import com.example.dogtracker.parser.Lang
+import com.example.dogtracker.parser.ProcedureKind
 import com.example.dogtracker.parser.passport.Box
 import com.example.dogtracker.parser.passport.PageText
 import com.example.dogtracker.parser.passport.TextLine
@@ -8,6 +14,7 @@ import com.example.dogtracker.scan.PageRecognizer
 import com.example.dogtracker.scan.PageSource
 import com.example.dogtracker.scan.PageStore
 import com.example.dogtracker.scan.ScanPage
+import com.example.dogtracker.testing.FakeDaos
 import com.example.dogtracker.testing.FakeSettingsRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -26,7 +33,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.File
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ScanViewModelTest {
@@ -61,6 +70,8 @@ class ScanViewModelTest {
     private val store = FakePageStore()
     private val settings = FakeSettingsRepository()
     private val dumps = mutableListOf<List<PageText>>()
+    private val daos = FakeDaos()
+    private val now = Instant.parse("2027-01-02T12:00:00Z")
     private val failing = mutableSetOf<Long>()
     /** Suspends each page until released, so progress and cancelling can be seen. */
     private var gate: CompletableDeferred<Unit>? = null
@@ -74,7 +85,11 @@ class ScanViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(StandardTestDispatcher())
-        viewModel = ScanViewModel(store, settings, recognizer, { LocalDate.of(2027, 1, 2) }) { dumps += it }
+        daos.types.value = BuiltInProcedure.entries.mapIndexed { i, kind ->
+            ProcedureType(id = i + 1L, dogId = 1, builtIn = kind, intervalDays = kind.defaultIntervalDays)
+        }
+        val imports = PassportImportRepository(DogRepository(daos.dogDao), daos.procedureTypeDao, daos.eventDao, { now }, { ZoneOffset.UTC })
+        viewModel = ScanViewModel(store, settings, recognizer, { LocalDate.of(2027, 1, 2) }, imports) { dumps += it }
     }
 
     @After
@@ -214,11 +229,10 @@ class ScanViewModelTest {
 
         gate!!.complete(Unit)
         advanceUntilIdle()
-        val result = state().phase as ScanPhase.Recognized
-        assertEquals(listOf("page 1", "page 2"), result.pages.map { it.lines.first().text })
-        assertEquals(listOf(result.pages), dumps)
-        // And what the parser made of them.
-        assertEquals(listOf("Nobivac Rabies", "Nobivac Rabies"), result.draft.treatments.map { it.drug })
+        assertEquals(listOf("page 1", "page 2"), dumps.single().map { it.lines.first().text })
+        // What the parser made of them, for review.
+        val review = (state().phase as ScanPhase.Review).review
+        assertEquals(listOf("Nobivac Rabies", "Nobivac Rabies"), review.treatments.map { it.drug })
     }
 
     @Test
@@ -227,9 +241,9 @@ class ScanViewModelTest {
         failing += 1L
         viewModel.recognize(Lang.RU)
         advanceUntilIdle()
-        val result = state().phase as ScanPhase.Recognized
-        assertTrue(result.pages[0].lines.isEmpty())
-        assertEquals("page 2", result.pages[1].lines.first().text)
+        assertTrue(state().phase is ScanPhase.Review)
+        assertTrue(dumps.single()[0].lines.isEmpty())
+        assertEquals("page 2", dumps.single()[1].lines.first().text)
 
         viewModel.backToPages()
         failing += 2L
@@ -253,6 +267,31 @@ class ScanViewModelTest {
         assertEquals(ScanPhase.Pages, state().phase)
         assertEquals(2, state().pages.size)
         assertTrue(dumps.isEmpty())
+    }
+
+    @Test
+    fun `saving the review imports it, closes the scan and offers an undo`() = runTest {
+        twoPages()
+        viewModel.recognize(Lang.RU)
+        advanceUntilIdle()
+        val review = (state().phase as ScanPhase.Review).review
+        // Both dateless: give the first one a date.
+        viewModel.editTreatment(review.treatments[0].id, ProcedureKind.VACCINE, "Nobivac Rabies", LocalDate.of(2026, 3, 14))
+        advanceUntilIdle()
+
+        viewModel.saveReview()
+        advanceUntilIdle()
+
+        assertFalse(state().isOpen)
+        val event = daos.events.value.single()
+        assertEquals(EventSource.SCAN, event.source)
+        val message = viewModel.importMessage.value!!
+        assertEquals(1, message.records)
+
+        viewModel.undoImport(message)
+        advanceUntilIdle()
+        assertTrue(daos.events.value.isEmpty())
+        assertNull(viewModel.importMessage.value)
     }
 
     @Test

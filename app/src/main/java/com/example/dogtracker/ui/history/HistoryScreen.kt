@@ -374,6 +374,7 @@ private fun historySubtitle(item: HistoryItem): String {
             EventSource.VOICE -> R.string.history_source_voice
             EventSource.TAP -> R.string.history_source_tap
             EventSource.TEXT -> R.string.history_source_text
+            EventSource.SCAN -> R.string.history_source_scan
         }
     )
     val change = item.weightChange?.let { change ->

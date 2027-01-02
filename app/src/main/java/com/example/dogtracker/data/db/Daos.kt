@@ -130,6 +130,26 @@ interface EventDao {
     @Insert
     suspend fun insertPlan(plan: Plan): Long
 
+    @Update
+    suspend fun updateDog(dog: Dog)
+
+    /**
+     * A passport import, all or nothing: the profile (null when no field of it was taken) and
+     * past treatments. Plain inserts: an old vaccination must not close a plan for the next one.
+     */
+    @Transaction
+    suspend fun importPassport(dog: Dog?, events: List<Event>): List<Long> {
+        dog?.let { updateDog(it) }
+        return events.map { insert(it) }
+    }
+
+    /** Takes a passport import back: removes its records and restores the profile as it was. */
+    @Transaction
+    suspend fun undoPassportImport(previousDog: Dog?, eventIds: List<Long>) {
+        eventIds.forEach { delete(it) }
+        previousDog?.let { updateDog(it) }
+    }
+
     @Query("DELETE FROM plans WHERE id = :id")
     suspend fun deletePlan(id: Long)
 

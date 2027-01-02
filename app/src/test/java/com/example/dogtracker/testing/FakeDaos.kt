@@ -73,6 +73,8 @@ class FakeDaos {
         override suspend fun update(event: Event) =
             events.update { list -> list.map { if (it.id == event.id) event else it } }
 
+        override suspend fun updateDog(dog: Dog) = dogDao.update(dog)
+
         override suspend fun plansClosedBy(eventId: Long): List<Long> =
             plans.value.filter { it.doneEventId == eventId }.map { it.id }
 

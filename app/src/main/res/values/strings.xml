@@ -175,6 +175,7 @@
     <string name="history_source_voice">голосом</string>
     <string name="history_source_tap">кнопкой</string>
     <string name="history_source_text">текстом</string>
+    <string name="history_source_scan">из паспорта</string>
     <string name="history_weight_month">%1$s за месяц</string>
     <string name="history_weight_previous">%1$s к прошлому</string>
     <string name="history_edit">Изменить</string>
@@ -281,13 +282,32 @@
     <string name="scan_message_recognition_failed">Не удалось распознать страницы. Попробуйте переснять их при хорошем свете.</string>
     <string name="scan_recognizing">Распознаю страницу %1$d из %2$d</string>
     <string name="scan_recognize_cancel">Отменить</string>
-    <string name="scan_recognized_title">Распознанный текст</string>
-    <string name="scan_recognized_barcodes">Штрихкоды: %1$s</string>
-    <string name="scan_recognized_empty">Текст не найден</string>
     <string name="scan_recognized_back">К страницам</string>
-    <string name="scan_understood_title">Что удалось понять</string>
-    <string name="scan_understood_nothing">Ничего не нашлось</string>
-    <string name="scan_date_unknown">дата не прочиталась</string>
+    <string name="scan_review_title">Проверьте, что нашлось</string>
+    <string name="scan_review_hint">Отметьте, что сохранить. Рукописное распознаётся с ошибками: нажмите на строку, чтобы поправить.</string>
+    <string name="scan_review_nothing">В паспорте ничего не нашлось. Переснимите страницы ближе и при хорошем свете.</string>
+    <string name="scan_review_profile">Профиль</string>
+    <string name="scan_review_treatments">Прививки и обработки</string>
+    <string name="scan_review_now">сейчас: %1$s</string>
+    <string name="scan_review_check">проверьте: написано от руки</string>
+    <string name="scan_review_already">уже записано</string>
+    <string name="scan_review_pick_date">укажите дату</string>
+    <string name="scan_review_save">Сохранить</string>
+    <string name="scan_treatment_title">Запись из паспорта</string>
+    <string name="scan_message_import_failed">Не удалось сохранить. Попробуйте ещё раз.</string>
+    <string name="scan_imported_profile">Профиль обновлён по паспорту</string>
+    <plurals name="scan_imported_records">
+        <item quantity="one">Из паспорта добавлена %1$d запись</item>
+        <item quantity="few">Из паспорта добавлено %1$d записи</item>
+        <item quantity="many">Из паспорта добавлено %1$d записей</item>
+        <item quantity="other">Из паспорта добавлено %1$d записи</item>
+    </plurals>
+    <plurals name="scan_imported_both">
+        <item quantity="one">Профиль обновлён, из паспорта добавлена %1$d запись</item>
+        <item quantity="few">Профиль обновлён, из паспорта добавлено %1$d записи</item>
+        <item quantity="many">Профиль обновлён, из паспорта добавлено %1$d записей</item>
+        <item quantity="other">Профиль обновлён, из паспорта добавлено %1$d записи</item>
+    </plurals>
     <string name="profile_photo_pick">Выбрать фото</string>
     <string name="profile_photo_remove">Убрать фото</string>
     <string name="profile_photo">Фото питомца</string>

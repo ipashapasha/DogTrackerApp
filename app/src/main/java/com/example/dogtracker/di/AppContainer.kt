@@ -7,6 +7,7 @@ import com.example.dogtracker.data.db.AppDatabase
 import com.example.dogtracker.data.repo.DogRepository
 import com.example.dogtracker.data.repo.EventRepository
 import com.example.dogtracker.data.repo.ParserContextRepository
+import com.example.dogtracker.data.repo.PassportImportRepository
 import com.example.dogtracker.data.repo.RecordRepository
 import com.example.dogtracker.data.repo.ScheduleRepository
 import com.example.dogtracker.data.repo.dateTicker
@@ -73,6 +74,14 @@ class AppContainer(context: Context) {
     val photoStore = PhotoStore(context)
 
     val pageStore = AndroidPageStore(context)
+
+    val passportImportRepository = PassportImportRepository(
+        dogRepository,
+        database.procedureTypeDao(),
+        database.eventDao(),
+        now,
+        zone,
+    )
 
     val pageRecognizer by lazy { MlKitPageRecognizer() }
 
