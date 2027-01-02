@@ -8,6 +8,10 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
+    <!-- No network, ever: ML Kit's libraries ask for INTERNET to send usage statistics. Without it
+         those uploads fail quietly; recognition itself runs on bundled models. -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+
     <!-- Android 11+ package visibility: lets SpeechRecognizer find the system recognition service. -->
     <queries>
         <intent>

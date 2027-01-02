@@ -278,7 +278,13 @@
         <item quantity="other">Можно добавить не больше %1$d страниц</item>
     </plurals>
     <string name="scan_message_camera_failed">Камера недоступна. Выберите фото из галереи.</string>
-    <string name="scan_message_recognition_soon">Распознавание появится в следующем шаге</string>
+    <string name="scan_message_recognition_failed">Не удалось распознать страницы. Попробуйте переснять их при хорошем свете.</string>
+    <string name="scan_recognizing">Распознаю страницу %1$d из %2$d</string>
+    <string name="scan_recognize_cancel">Отменить</string>
+    <string name="scan_recognized_title">Распознанный текст</string>
+    <string name="scan_recognized_barcodes">Штрихкоды: %1$s</string>
+    <string name="scan_recognized_empty">Текст не найден</string>
+    <string name="scan_recognized_back">К страницам</string>
     <string name="profile_photo_pick">Выбрать фото</string>
     <string name="profile_photo_remove">Убрать фото</string>
     <string name="profile_photo">Фото питомца</string>

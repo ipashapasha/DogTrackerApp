@@ -42,6 +42,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -140,7 +141,14 @@ fun ScanScreen(viewModel: ScanViewModel, modifier: Modifier = Modifier) {
     fun close() {
         if (state.pages.isEmpty()) viewModel.close() else confirmingExit = true
     }
-    BackHandler { if (state.retaking != null) viewModel.cancelRetake() else close() }
+    BackHandler {
+        when {
+            state.phase is ScanPhase.Recognizing -> viewModel.cancelRecognition()
+            state.phase is ScanPhase.Recognized -> viewModel.backToPages()
+            state.retaking != null -> viewModel.cancelRetake()
+            else -> close()
+        }
+    }
     DarkStatusBarIcons()
 
     ScanContent(
@@ -179,6 +187,8 @@ fun ScanScreen(viewModel: ScanViewModel, modifier: Modifier = Modifier) {
             onCancelRetake = viewModel::cancelRetake,
             onDelete = viewModel::delete,
             onRecognize = viewModel::recognize,
+            onCancelRecognition = viewModel::cancelRecognition,
+            onBackToPages = viewModel::backToPages,
             onMessageShown = viewModel::messageShown,
         ),
         modifier = modifier,
@@ -226,6 +236,8 @@ class ScanActions(
     val onCancelRetake: () -> Unit = {},
     val onDelete: (index: Int) -> Unit = {},
     val onRecognize: () -> Unit = {},
+    val onCancelRecognition: () -> Unit = {},
+    val onBackToPages: () -> Unit = {},
     val onMessageShown: () -> Unit = {},
 )
 
@@ -244,6 +256,11 @@ fun ScanContent(
     modifier: Modifier = Modifier,
 ) {
     var openPage by rememberSaveable { mutableStateOf<Int?>(null) }
+
+    (state.phase as? ScanPhase.Recognized)?.let { recognized ->
+        RecognizedText(recognized, actions.onBackToPages, modifier)
+        return
+    }
 
     Box(
         modifier
@@ -270,6 +287,8 @@ fun ScanContent(
             }
             BottomBar(state, camera == CameraAccess.Granted, actions, onOpenPage = { openPage = it })
         }
+
+        (state.phase as? ScanPhase.Recognizing)?.let { RecognizingOverlay(it, actions.onCancelRecognition) }
 
         state.message?.let { message ->
             MessageBanner(message, actions.onMessageShown, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 64.dp))
@@ -516,7 +535,7 @@ private fun MessageBanner(message: ScanMessage, onShown: () -> Unit, modifier: M
         ScanMessage.SAVE_FAILED -> stringResource(R.string.scan_message_save_failed)
         ScanMessage.TOO_MANY_PAGES -> pluralStringResource(R.plurals.scan_message_too_many, ScanViewModel.MAX_PAGES, ScanViewModel.MAX_PAGES)
         ScanMessage.CAMERA_FAILED -> stringResource(R.string.scan_message_camera_failed)
-        ScanMessage.RECOGNITION_SOON -> stringResource(R.string.scan_message_recognition_soon)
+        ScanMessage.RECOGNITION_FAILED -> stringResource(R.string.scan_message_recognition_failed)
     }
     LaunchedEffect(message) {
         kotlinx.coroutines.delay(MESSAGE_MILLIS)
@@ -534,6 +553,92 @@ private fun MessageBanner(message: ScanMessage, onShown: () -> Unit, modifier: M
 }
 
 private const val MESSAGE_MILLIS = 3_000L
+
+/** Covers the camera while pages are read; the camera stays bound so a cancel returns instantly. */
+@Composable
+private fun RecognizingOverlay(phase: ScanPhase.Recognizing, onCancel: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.85f))
+            // Swallows taps so the camera underneath can't be used.
+            .clickable(enabled = false) {},
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(Dimens.screenEdge)) {
+            CircularProgressIndicator(
+                progress = { if (phase.total == 0) 0f else phase.done.toFloat() / phase.total },
+                color = OnCamera,
+                trackColor = OnCameraDim.copy(alpha = 0.3f),
+            )
+            Spacer(Modifier.height(Dimens.space16))
+            Text(
+                text = stringResource(R.string.scan_recognizing, minOf(phase.done + 1, phase.total), phase.total),
+                style = MaterialTheme.typography.titleMedium,
+                color = OnCamera,
+            )
+            Spacer(Modifier.height(Dimens.space16))
+            OutlinedButton(onClick = onCancel, border = BorderStroke(1.dp, OnCameraDim)) {
+                Text(stringResource(R.string.scan_recognize_cancel), color = OnCamera)
+            }
+        }
+    }
+}
+
+/**
+ * The raw recognized text, page by page. A stand-in until the review screen (step E5) shows what
+ * was understood instead; it lets the recognition be judged on a real passport meanwhile.
+ */
+@Composable
+private fun RecognizedText(phase: ScanPhase.Recognized, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier
+            .fillMaxSize()
+            .background(CameraBackground)
+            .statusBarsPadding()
+            .navigationBarsPadding(),
+    ) {
+        Text(
+            text = stringResource(R.string.scan_recognized_title),
+            style = MaterialTheme.typography.headlineSmall,
+            color = OnCamera,
+            modifier = Modifier.padding(horizontal = Dimens.screenEdge, vertical = Dimens.space16),
+        )
+        androidx.compose.foundation.lazy.LazyColumn(
+            contentPadding = PaddingValues(horizontal = Dimens.screenEdge),
+            verticalArrangement = Arrangement.spacedBy(Dimens.space12),
+            modifier = Modifier.weight(1f),
+        ) {
+            itemsIndexed(phase.pages) { index, page ->
+                Surface(shape = RoundedCornerShape(16.dp), color = Color.White.copy(alpha = 0.08f), modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(Dimens.cardPadding)) {
+                        Text(stringResource(R.string.scan_page, index + 1), style = MaterialTheme.typography.titleMedium, color = OnCamera)
+                        Spacer(Modifier.height(Dimens.space8))
+                        if (page.barcodes.isNotEmpty()) {
+                            Text(
+                                stringResource(R.string.scan_recognized_barcodes, page.barcodes.joinToString()),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.inversePrimary,
+                            )
+                        }
+                        Text(
+                            text = page.lines.joinToString("\n") { it.text }.ifEmpty { stringResource(R.string.scan_recognized_empty) },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = OnCameraDim,
+                        )
+                    }
+                }
+            }
+        }
+        Button(
+            onClick = onBack,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(Dimens.screenEdge)
+                .heightIn(min = Dimens.minTouchTarget),
+        ) { Text(stringResource(R.string.scan_recognized_back)) }
+    }
+}
 
 /** A stored page decoded for display, at most [maxSidePx] on its longer side; null while loading. */
 @Composable

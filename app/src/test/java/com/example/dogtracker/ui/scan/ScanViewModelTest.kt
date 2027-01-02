@@ -1,12 +1,18 @@
 package com.example.dogtracker.ui.scan
 
+import com.example.dogtracker.parser.passport.Box
+import com.example.dogtracker.parser.passport.PageText
+import com.example.dogtracker.parser.passport.TextLine
+import com.example.dogtracker.scan.PageRecognizer
 import com.example.dogtracker.scan.PageSource
 import com.example.dogtracker.scan.PageStore
 import com.example.dogtracker.scan.ScanPage
 import com.example.dogtracker.testing.FakeSettingsRepository
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -52,12 +58,21 @@ class ScanViewModelTest {
 
     private val store = FakePageStore()
     private val settings = FakeSettingsRepository()
+    private val dumps = mutableListOf<List<PageText>>()
+    private val failing = mutableSetOf<Long>()
+    /** Suspends each page until released, so progress and cancelling can be seen. */
+    private var gate: CompletableDeferred<Unit>? = null
+    private val recognizer = PageRecognizer { page ->
+        gate?.await()
+        if (page.id in failing) error("unreadable")
+        PageText(100, 100, listOf(TextLine("page ${page.id}", Box(0, 0, 10, 10))))
+    }
     private lateinit var viewModel: ScanViewModel
 
     @Before
     fun setUp() {
         Dispatchers.setMain(StandardTestDispatcher())
-        viewModel = ScanViewModel(store, settings)
+        viewModel = ScanViewModel(store, settings, recognizer) { dumps += it }
     }
 
     @After
@@ -178,6 +193,70 @@ class ScanViewModelTest {
 
         assertEquals(ScanOrigin.PET, state().origin)
         assertEquals(1, state().pages.size)
+    }
+
+    private fun TestScope.twoPages() {
+        viewModel.open(ScanOrigin.PET)
+        viewModel.onPicked(listOf("content://a", "content://b"))
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun `recognition reads every page in order and reports progress`() = runTest {
+        twoPages()
+        gate = CompletableDeferred()
+
+        viewModel.recognize()
+        advanceUntilIdle()
+        assertEquals(ScanPhase.Recognizing(0, 2), state().phase)
+
+        gate!!.complete(Unit)
+        advanceUntilIdle()
+        val result = state().phase as ScanPhase.Recognized
+        assertEquals(listOf("page 1", "page 2"), result.pages.map { it.lines.single().text })
+        assertEquals(listOf(result.pages), dumps)
+    }
+
+    @Test
+    fun `an unreadable page is left empty, all unreadable is an error`() = runTest {
+        twoPages()
+        failing += 1L
+        viewModel.recognize()
+        advanceUntilIdle()
+        val result = state().phase as ScanPhase.Recognized
+        assertTrue(result.pages[0].lines.isEmpty())
+        assertEquals("page 2", result.pages[1].lines.single().text)
+
+        viewModel.backToPages()
+        failing += 2L
+        viewModel.recognize()
+        advanceUntilIdle()
+        assertEquals(ScanPhase.Pages, state().phase)
+        assertEquals(ScanMessage.RECOGNITION_FAILED, state().message)
+    }
+
+    @Test
+    fun `cancelling recognition returns to the pages`() = runTest {
+        twoPages()
+        gate = CompletableDeferred()
+        viewModel.recognize()
+        advanceUntilIdle()
+
+        viewModel.cancelRecognition()
+        gate!!.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(ScanPhase.Pages, state().phase)
+        assertEquals(2, state().pages.size)
+        assertTrue(dumps.isEmpty())
+    }
+
+    @Test
+    fun `nothing to recognize without pages`() = runTest {
+        viewModel.open(ScanOrigin.PET)
+        viewModel.recognize()
+        advanceUntilIdle()
+        assertEquals(ScanPhase.Pages, state().phase)
     }
 
     @Test

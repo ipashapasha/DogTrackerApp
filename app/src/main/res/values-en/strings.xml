@@ -246,7 +246,13 @@
         <item quantity="other">You can add at most %1$d pages</item>
     </plurals>
     <string name="scan_message_camera_failed">The camera isn\'t available. Pick photos from the gallery.</string>
-    <string name="scan_message_recognition_soon">Recognition comes in the next step</string>
+    <string name="scan_message_recognition_failed">Couldn\'t read the pages. Try retaking them in good light.</string>
+    <string name="scan_recognizing">Reading page %1$d of %2$d</string>
+    <string name="scan_recognize_cancel">Cancel</string>
+    <string name="scan_recognized_title">Recognized text</string>
+    <string name="scan_recognized_barcodes">Barcodes: %1$s</string>
+    <string name="scan_recognized_empty">No text found</string>
+    <string name="scan_recognized_back">Back to pages</string>
     <string name="profile_photo_pick">Choose photo</string>
     <string name="profile_photo_remove">Remove photo</string>
     <string name="profile_photo">Pet photo</string>

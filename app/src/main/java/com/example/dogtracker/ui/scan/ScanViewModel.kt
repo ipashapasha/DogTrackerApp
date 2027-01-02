@@ -6,11 +6,15 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.dogtracker.BuildConfig
 import com.example.dogtracker.DogTrackerApplication
 import com.example.dogtracker.data.settings.SettingsRepository
+import com.example.dogtracker.parser.passport.PageText
+import com.example.dogtracker.scan.PageRecognizer
 import com.example.dogtracker.scan.PageSource
 import com.example.dogtracker.scan.PageStore
 import com.example.dogtracker.scan.ScanPage
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -25,7 +29,17 @@ import kotlin.coroutines.cancellation.CancellationException
 enum class ScanOrigin { PET, ONBOARDING }
 
 /** A one-time message on the scan screen. */
-enum class ScanMessage { SAVE_FAILED, TOO_MANY_PAGES, CAMERA_FAILED, RECOGNITION_SOON }
+enum class ScanMessage { SAVE_FAILED, TOO_MANY_PAGES, CAMERA_FAILED, RECOGNITION_FAILED }
+
+sealed interface ScanPhase {
+    /** Taking pages. */
+    data object Pages : ScanPhase
+
+    data class Recognizing(val done: Int, val total: Int) : ScanPhase
+
+    /** What each page says, in page order; a page that couldn't be read has no lines. */
+    data class Recognized(val pages: List<PageText>) : ScanPhase
+}
 
 data class ScanUiState(
     /** Null while no scan is open. */
@@ -37,6 +51,7 @@ data class ScanUiState(
     val saving: Boolean = false,
     val message: ScanMessage? = null,
     val cameraPermissionAsked: Boolean = false,
+    val phase: ScanPhase = ScanPhase.Pages,
 ) {
     val isOpen get() = origin != null
 }
@@ -49,8 +64,12 @@ data class ScanUiState(
 class ScanViewModel(
     private val pageStore: PageStore,
     private val settingsRepository: SettingsRepository,
+    private val recognizer: PageRecognizer,
+    /** Debug builds keep a copy of what was recognized, for building parser test fixtures. */
+    private val onRecognized: suspend (List<PageText>) -> Unit = {},
 ) : ViewModel() {
     private val session = MutableStateFlow(ScanUiState())
+    private var recognition: Job? = null
 
     val uiState: StateFlow<ScanUiState> =
         combine(session, settingsRepository.cameraPermissionAsked) { state, asked -> state.copy(cameraPermissionAsked = asked) }
@@ -94,7 +113,41 @@ class ScanViewModel(
         viewModelScope.launch { pageStore.delete(page) }
     }
 
-    fun recognize() = session.update { it.copy(message = ScanMessage.RECOGNITION_SOON) }
+    /** Reads every page in order. A page that fails is left empty; if all fail, the scan says so. */
+    fun recognize() {
+        val pages = session.value.pages
+        if (pages.isEmpty() || recognition?.isActive == true) return
+        session.update { it.copy(phase = ScanPhase.Recognizing(0, pages.size), retaking = null) }
+        recognition = viewModelScope.launch {
+            var failures = 0
+            val results = pages.mapIndexed { index, page ->
+                val text = try {
+                    recognizer.recognize(page)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    failures++
+                    PageText(0, 0, emptyList())
+                }
+                session.update { it.copy(phase = ScanPhase.Recognizing(index + 1, pages.size)) }
+                text
+            }
+            if (failures == pages.size) {
+                session.update { it.copy(phase = ScanPhase.Pages, message = ScanMessage.RECOGNITION_FAILED) }
+            } else {
+                onRecognized(results)
+                session.update { it.copy(phase = ScanPhase.Recognized(results)) }
+            }
+        }
+    }
+
+    fun cancelRecognition() {
+        recognition?.cancel()
+        session.update { it.copy(phase = ScanPhase.Pages) }
+    }
+
+    /** From the result back to the pages, to add or retake some. */
+    fun backToPages() = session.update { it.copy(phase = ScanPhase.Pages) }
 
     fun messageShown() = session.update { it.copy(message = null) }
 
@@ -104,6 +157,7 @@ class ScanViewModel(
 
     /** Ends the scan and deletes its pages. */
     fun close() {
+        recognition?.cancel()
         session.value = ScanUiState()
         viewModelScope.launch { pageStore.clear() }
     }
@@ -151,7 +205,12 @@ class ScanViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val container = (this[APPLICATION_KEY] as DogTrackerApplication).container
-                ScanViewModel(container.pageStore, container.settingsRepository)
+                ScanViewModel(
+                    container.pageStore,
+                    container.settingsRepository,
+                    container.pageRecognizer,
+                    onRecognized = { pages -> if (BuildConfig.DEBUG) container.ocrDumps.save(pages) },
+                )
             }
         }
     }
