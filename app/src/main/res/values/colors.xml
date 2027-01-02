@@ -2,4 +2,13 @@
 <resources>
     <!-- Window background before Compose draws; matches the theme background token. -->
     <color name="window_background">#FFF5F5F2</color>
+
+    <!-- Home screen widgets (docs/widgets): tokens, plus the pale dog face and hearts. -->
+    <color name="widget_background">#FFEEF0FB</color>
+    <color name="widget_primary">#FF3451D1</color>
+    <color name="widget_on_primary">#FFFFFFFF</color>
+    <color name="widget_face">#FFFBFBFE</color>
+    <color name="widget_face_ear">#FFDCE1FA</color>
+    <color name="widget_face_eyes">#FFD3D8EA</color>
+    <color name="widget_hearts">#FFD3DBF8</color>
 </resources>

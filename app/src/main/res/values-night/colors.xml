@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="window_background">#FF111214</color>
+
+    <!-- Home screen widgets (docs/widgets): tokens, plus the pale dog face and hearts. -->
+    <color name="widget_background">#FF1B1D21</color>
+    <color name="widget_primary">#FF8FA2FF</color>
+    <color name="widget_on_primary">#FF111214</color>
+    <color name="widget_face">#FF2A2D34</color>
+    <color name="widget_face_ear">#FF2B346B</color>
+    <color name="widget_face_eyes">#FF1E2025</color>
+    <color name="widget_hearts">#FF2F3A7A</color>
 </resources>

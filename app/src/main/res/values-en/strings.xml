@@ -55,6 +55,24 @@
     </plurals>
     <string name="reminder_action_done">Mark done</string>
     <string name="reminder_action_snooze">In an hour</string>
+    <string name="widget_next_name">Next procedure</string>
+    <string name="widget_next_description">The next procedure and voice recording</string>
+    <string name="widget_label_overdue">Overdue</string>
+    <string name="widget_label_today">Today</string>
+    <string name="widget_label_next">Next up</string>
+    <plurals name="widget_overdue_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="widget_today">Today</string>
+    <string name="widget_tomorrow">Tomorrow</string>
+    <plurals name="widget_in_days">
+        <item quantity="one">In %1$d day</item>
+        <item quantity="other">In %1$d days</item>
+    </plurals>
+    <string name="widget_empty">Nothing yet</string>
+    <string name="widget_empty_hint">Say what you did</string>
+    <string name="widget_record_voice">Record by voice</string>
 
     <string name="notifications_off_title">Reminders are off</string>
     <string name="notifications_off_body">Allow notifications so you don\'t miss a procedure</string>

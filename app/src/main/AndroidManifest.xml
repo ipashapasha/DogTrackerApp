@@ -52,6 +52,19 @@
             android:name=".reminders.SnoozeReceiver"
             android:exported="false" />
 
+        <!-- Home screen widgets (Jetpack Glance); exported so the launcher can bind them. -->
+        <receiver
+            android:name=".widget.NextEventWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_next_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_next_event_info" />
+        </receiver>
+
         <!-- System broadcasts exempt from implicit-broadcast limits; delivered by the system uid. -->
         <receiver
             android:name=".reminders.TimeChangeReceiver"

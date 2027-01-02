@@ -69,6 +69,28 @@
     </plurals>
     <string name="reminder_action_done">Отметить</string>
     <string name="reminder_action_snooze">Через час</string>
+    <string name="widget_next_name">Ближайшая процедура</string>
+    <string name="widget_next_description">Ближайшая процедура и запись голосом</string>
+    <string name="widget_label_overdue">Просрочено</string>
+    <string name="widget_label_today">Сегодня</string>
+    <string name="widget_label_next">Ближайшее</string>
+    <plurals name="widget_overdue_days">
+        <item quantity="one">%1$d день</item>
+        <item quantity="few">%1$d дня</item>
+        <item quantity="many">%1$d дней</item>
+        <item quantity="other">%1$d дня</item>
+    </plurals>
+    <string name="widget_today">Сегодня</string>
+    <string name="widget_tomorrow">Завтра</string>
+    <plurals name="widget_in_days">
+        <item quantity="one">Через %1$d день</item>
+        <item quantity="few">Через %1$d дня</item>
+        <item quantity="many">Через %1$d дней</item>
+        <item quantity="other">Через %1$d дня</item>
+    </plurals>
+    <string name="widget_empty">Пусто</string>
+    <string name="widget_empty_hint">Скажите, что сделали</string>
+    <string name="widget_record_voice">Записать голосом</string>
 
     <string name="notifications_off_title">Напоминания выключены</string>
     <string name="notifications_off_body">Разрешите уведомления, чтобы не пропустить процедуры</string>

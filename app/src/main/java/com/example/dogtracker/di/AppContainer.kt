@@ -10,6 +10,7 @@ import com.example.dogtracker.data.repo.ParserContextRepository
 import com.example.dogtracker.data.repo.PassportImportRepository
 import com.example.dogtracker.data.repo.RecordRepository
 import com.example.dogtracker.data.repo.ScheduleRepository
+import com.example.dogtracker.data.repo.WidgetRepository
 import com.example.dogtracker.data.repo.dateTicker
 import com.example.dogtracker.data.settings.DataStoreSettingsRepository
 import com.example.dogtracker.data.settings.SettingsRepository
@@ -92,6 +93,8 @@ class AppContainer(context: Context) {
     val ocrDumps by lazy { OcrDumps(context) }
 
     val backupRepository = BackupRepository(context.contentResolver, database.backupDao(), photoStore, now)
+
+    val widgetRepository = WidgetRepository(scheduleRepository, now, zone)
 
     val reminderNotifier = AndroidReminderNotifier(context)
 
