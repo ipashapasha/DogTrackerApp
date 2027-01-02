@@ -1,7 +1,6 @@
 package com.example.dogtracker.ui.dog
 
 import android.net.Uri
-import androidx.core.net.toUri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -21,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -45,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -54,17 +55,20 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
 import com.example.dogtracker.DogTrackerApplication
 import com.example.dogtracker.R
 import com.example.dogtracker.data.db.CareCategory
 import com.example.dogtracker.data.db.Dog
 import com.example.dogtracker.data.db.ProcedureType
 import com.example.dogtracker.ui.components.DogAvatar
+import com.example.dogtracker.ui.components.ProcedureEmojiChoices
 import com.example.dogtracker.ui.components.categoryName
 import com.example.dogtracker.ui.components.intervalText
 import com.example.dogtracker.ui.components.procedureName
-import com.example.dogtracker.ui.theme.DogShapes
 import com.example.dogtracker.ui.theme.Dimens
+import com.example.dogtracker.ui.theme.DogShapes
 import kotlinx.coroutines.launch
 
 private val AvatarSize = 72.dp
@@ -145,16 +149,20 @@ private fun PickedPhoto(uri: Uri) {
 private val IntervalPresets = listOf(7, 14, 21, 28, 30, 60, 90, 180, 365)
 private const val MAX_INTERVAL_DAYS = 3 * 365
 
-/** Edits a procedure's interval (and a custom one's name), or creates a new procedure when [type] is null. */
+/**
+ * Edits a procedure's interval (and a custom one's name, category and emoji), or creates a new
+ * procedure when [type] is null. An emoji left unpicked (null) follows the category.
+ */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ProcedureSheet(
     type: ProcedureType?,
-    onSave: (name: String?, intervalDays: Int, category: CareCategory) -> Unit,
+    onSave: (name: String?, intervalDays: Int, category: CareCategory, emoji: String?) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var name by rememberSaveable { mutableStateOf(type?.name.orEmpty()) }
     var category by rememberSaveable { mutableStateOf(type?.category ?: CareCategory.CARE) }
+    var emoji by rememberSaveable { mutableStateOf(type?.emoji) }
     var days by rememberSaveable { mutableStateOf((type?.intervalDays ?: 30).toString()) }
     val intervalDays = days.toIntOrNull()?.takeIf { it in 1..MAX_INTERVAL_DAYS }
     val editableName = type == null || type.builtIn == null
@@ -188,7 +196,16 @@ fun ProcedureSheet(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(Dimens.space16))
-                // Built-ins keep their category; the user's own procedures pick one for the calendar color.
+                // Built-ins keep their emoji; the user's own procedures pick one for the lists and the calendar.
+                Text(
+                    text = stringResource(R.string.procedure_emoji_title),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(Dimens.space8))
+                EmojiGrid(selected = emoji ?: category.emoji, onSelect = { emoji = it })
+                Spacer(Modifier.height(Dimens.space16))
+                // The category decides what a record asks for: a drug (meds, vet) or a note (care).
                 Text(
                     text = stringResource(R.string.procedure_category_title),
                     style = MaterialTheme.typography.bodyMedium,
@@ -238,7 +255,7 @@ fun ProcedureSheet(
             SheetActions(
                 confirm = stringResource(if (type == null) R.string.procedure_add_action else R.string.history_save),
                 enabled = intervalDays != null && (!editableName || name.isNotBlank()),
-                onConfirm = { close { onSave(name.takeIf { editableName }, intervalDays!!, category) } },
+                onConfirm = { close { onSave(name.takeIf { editableName }, intervalDays!!, category, emoji) } },
                 onCancel = { close(onDismiss) },
             )
         }
@@ -246,6 +263,33 @@ fun ProcedureSheet(
 }
 
 private val ProcedureCategories = listOf(CareCategory.MEDS, CareCategory.CARE, CareCategory.VET)
+
+/** The emoji a custom procedure can take, as a grid of selectable cells. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun EmojiGrid(selected: String, onSelect: (String) -> Unit) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(Dimens.space4),
+        verticalArrangement = Arrangement.spacedBy(Dimens.space4),
+        modifier = Modifier.selectableGroup(),
+    ) {
+        ProcedureEmojiChoices.forEach { option ->
+            val isSelected = option == selected
+            Surface(
+                selected = isSelected,
+                onClick = { onSelect(option) },
+                shape = DogShapes.chip,
+                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                border = if (isSelected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
+                modifier = Modifier.size(Dimens.minTouchTarget),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(option, fontSize = 22.sp)
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun SelectChip(text: String, selected: Boolean, onClick: () -> Unit) {

@@ -66,7 +66,12 @@ class ScheduleRepository(
     suspend fun updateProcedure(type: ProcedureType) = procedureTypeDao.update(type)
 
     /** A procedure the user names; the words of its name become voice keywords. */
-    suspend fun addCustomProcedure(name: String, intervalDays: Int, category: CareCategory = CareCategory.CARE): Long {
+    suspend fun addCustomProcedure(
+        name: String,
+        intervalDays: Int,
+        category: CareCategory = CareCategory.CARE,
+        emoji: String? = null,
+    ): Long {
         val trimmed = name.trim()
         return procedureTypeDao.insert(
             ProcedureType(
@@ -75,6 +80,7 @@ class ScheduleRepository(
                 intervalDays = intervalDays,
                 keywords = keywordsFor(trimmed),
                 category = category,
+                emoji = emoji,
             )
         )
     }

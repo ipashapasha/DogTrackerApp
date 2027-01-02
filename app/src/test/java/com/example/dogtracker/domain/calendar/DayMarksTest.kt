@@ -7,6 +7,7 @@ import com.example.dogtracker.data.db.EventKind
 import com.example.dogtracker.data.db.EventSource
 import com.example.dogtracker.data.db.Plan
 import com.example.dogtracker.data.db.ProcedureType
+import com.example.dogtracker.data.db.displayEmoji
 import com.example.dogtracker.data.repo.DueItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -41,11 +42,11 @@ class DayMarksTest {
         val items = listOf(due(fleaTick, LocalDate.of(2026, 12, 30)), due(deworm, LocalDate.of(2027, 1, 5)))
 
         assertEquals(
-            listOf(DayMark(1, CareCategory.MEDS, MarkStatus.OVERDUE)),
+            listOf(DayMark(1, CareCategory.MEDS, MarkStatus.OVERDUE, "🦟")),
             marks(thisWeek, dueItems = items)[LocalDate.of(2026, 12, 30)],
         )
         assertEquals(
-            listOf(DayMark(2, CareCategory.MEDS, MarkStatus.PLANNED)),
+            listOf(DayMark(2, CareCategory.MEDS, MarkStatus.PLANNED, "🪱")),
             marks(week, dueItems = items)[LocalDate.of(2027, 1, 5)],
         )
     }
@@ -76,8 +77,8 @@ class DayMarksTest {
         )
         val result = marks(week, events = events, dueItems = emptyList())
 
-        assertEquals(listOf(DayMark(4, CareCategory.CARE, MarkStatus.DONE)), result[today])
-        assertEquals(listOf(DayMark(null, CareCategory.WEIGHT, MarkStatus.DONE)), result[LocalDate.of(2026, 12, 29)])
+        assertEquals(listOf(DayMark(4, CareCategory.CARE, MarkStatus.DONE, "✂️")), result[today])
+        assertEquals(listOf(DayMark(null, CareCategory.WEIGHT, MarkStatus.DONE, "⚖️")), result[LocalDate.of(2026, 12, 29)])
         assertNull(result[LocalDate.of(2026, 12, 31)])
     }
 
@@ -99,7 +100,29 @@ class DayMarksTest {
         val plans = listOf(Plan(id = 1, dogId = 1, procedureTypeId = 3, dueDate = LocalDate.of(2027, 3, 14)))
         val result = marks(march, dueItems = listOf(due(nails, null)), plans = plans)
 
-        assertEquals(listOf(DayMark(3, CareCategory.VET, MarkStatus.PLANNED)), result[LocalDate.of(2027, 3, 14)])
+        assertEquals(listOf(DayMark(3, CareCategory.VET, MarkStatus.PLANNED, "💉")), result[LocalDate.of(2027, 3, 14)])
         assertEquals(1, result.size)
+    }
+
+    @Test
+    fun `a custom procedure is marked with its own emoji, or its category's until one is picked`() {
+        val week = CalendarPeriod.of(CalendarView.WEEK, today)
+        val ears = ProcedureType(id = 7, dogId = 1, name = "Уши", intervalDays = 14, category = CareCategory.VET, emoji = "👂")
+        val teeth = ProcedureType(id = 8, dogId = 1, name = "Зубы", intervalDays = 7, category = CareCategory.CARE)
+        val result = DayMarks.build(
+            week, today, emptyList(), types + ears + teeth,
+            listOf(due(ears, LocalDate.of(2027, 1, 2)), due(teeth, LocalDate.of(2027, 1, 3))), emptyList(), ZoneOffset.UTC,
+        )
+
+        assertEquals("👂", result.getValue(LocalDate.of(2027, 1, 2)).single().emoji)
+        assertEquals("🐾", result.getValue(LocalDate.of(2027, 1, 3)).single().emoji)
+    }
+
+    @Test
+    fun `built-ins keep their emoji whatever is stored`() {
+        assertEquals(
+            listOf("🦟", "🪱", "💉", "✂️", "🛁"),
+            types.map { it.copy(emoji = "⭐").displayEmoji },
+        )
     }
 }

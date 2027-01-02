@@ -45,15 +45,24 @@ enum class CareCategory {
     /** Medications and vaccinations are recorded with a drug; grooming gets an optional note instead. */
     val takesDrug: Boolean
         get() = this == MEDS || this == VET
+
+    /** A custom procedure's emoji until the user picks one; weight's marks the calendar. */
+    val emoji: String
+        get() = when (this) {
+            MEDS -> "💊"
+            CARE -> "🐾"
+            VET -> "🩺"
+            WEIGHT -> "⚖️"
+        }
 }
 
-/** Procedures that ship with the app. Display names come from string resources by key. */
-enum class BuiltInProcedure(val defaultIntervalDays: Int, val category: CareCategory) {
-    FLEA_TICK(30, CareCategory.MEDS),
-    DEWORM(90, CareCategory.MEDS),
-    VACCINE(365, CareCategory.VET),
-    NAILS(28, CareCategory.CARE),
-    BATH(21, CareCategory.CARE),
+/** Procedures that ship with the app. Display names come from string resources by key; the emoji is fixed. */
+enum class BuiltInProcedure(val defaultIntervalDays: Int, val category: CareCategory, val emoji: String) {
+    FLEA_TICK(30, CareCategory.MEDS, "🦟"),
+    DEWORM(90, CareCategory.MEDS, "🪱"),
+    VACCINE(365, CareCategory.VET, "💉"),
+    NAILS(28, CareCategory.CARE, "✂️"),
+    BATH(21, CareCategory.CARE, "🛁"),
 }
 
 @Entity(
@@ -76,7 +85,13 @@ data class ProcedureType(
     val lastReminderAt: Instant? = null,
     @ColumnInfo(defaultValue = "CARE")
     val category: CareCategory = builtIn?.category ?: CareCategory.CARE,
+    /** The emoji the user picked for a custom procedure; null follows [category]. Built-ins ignore it. */
+    val emoji: String? = null,
 )
+
+/** The emoji shown for the procedure in lists and on the calendar. */
+val ProcedureType.displayEmoji: String
+    get() = builtIn?.emoji ?: emoji ?: category.emoji
 
 enum class EventKind { PROCEDURE, WEIGHT, NOTE }
 

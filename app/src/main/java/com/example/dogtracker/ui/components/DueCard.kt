@@ -1,6 +1,5 @@
 package com.example.dogtracker.ui.components
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -32,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.dogtracker.R
 import com.example.dogtracker.ui.theme.DogShapes
 import com.example.dogtracker.ui.theme.DogTrackerTheme
@@ -57,7 +56,7 @@ fun SectionHeader(
 fun DueCard(
     title: String,
     subtitle: String,
-    @DrawableRes icon: Int,
+    emoji: String,
     overdue: Boolean,
     onMarkDone: () -> Unit,
     modifier: Modifier = Modifier,
@@ -81,11 +80,7 @@ fun DueCard(
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    painter = painterResource(icon),
-                    contentDescription = null,
-                    tint = if (overdue) colors.error else colors.primary,
-                )
+                ProcedureEmoji(emoji, size = 24.sp)
             }
             Spacer(Modifier.width(Dimens.space16))
             Column(Modifier.weight(1f)) {
@@ -126,8 +121,8 @@ fun DueRowGroup(
 }
 
 /**
- * Compact row for later or never-done procedures: name, then a date or a check button.
- * [dotColor] puts a small dot before the name (the category's color in the calendar).
+ * Compact row for later or never-done procedures: the procedure's [emoji] and name, then a date
+ * or a check button.
  */
 @Composable
 fun DueRow(
@@ -135,7 +130,7 @@ fun DueRow(
     modifier: Modifier = Modifier,
     trailingText: String? = null,
     onMarkDone: (() -> Unit)? = null,
-    dotColor: Color? = null,
+    emoji: String? = null,
 ) {
     Row(
         modifier = modifier
@@ -145,13 +140,7 @@ fun DueRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Dimens.space12),
     ) {
-        if (dotColor != null) {
-            Box(
-                Modifier
-                    .size(8.dp)
-                    .background(dotColor, CircleShape),
-            )
-        }
+        if (emoji != null) ProcedureEmoji(emoji)
         Text(
             text = title,
             style = MaterialTheme.typography.bodyLarge,
@@ -196,12 +185,12 @@ fun CheckButton(
 private fun DueCardPreview() {
     DogTrackerTheme {
         Column(Modifier.padding(Dimens.screenEdge), verticalArrangement = Arrangement.spacedBy(Dimens.space12)) {
-            DueCard("Клещи и блохи", "нужно было 30 дек · 2 дня назад", R.drawable.ic_flea_tick, overdue = true, onMarkDone = {})
-            DueCard("Глистогонное", "вт, 5 янв · через 4 дня", R.drawable.ic_deworm, overdue = false, onMarkDone = {})
+            DueCard("Клещи и блохи", "нужно было 30 дек · 2 дня назад", "🦟", overdue = true, onMarkDone = {})
+            DueCard("Глистогонное", "вт, 5 янв · через 4 дня", "🪱", overdue = false, onMarkDone = {})
             DueRowGroup(
                 rows = listOf(
-                    { DueRow("Купание", trailingText = "18 янв") },
-                    { DueRow("Когти", onMarkDone = {}) },
+                    { DueRow("Купание", trailingText = "18 янв", emoji = "🛁") },
+                    { DueRow("Когти", onMarkDone = {}, emoji = "✂️") },
                 )
             )
         }

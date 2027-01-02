@@ -54,6 +54,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.dogtracker.R
 import com.example.dogtracker.data.db.BuiltInProcedure
 import com.example.dogtracker.data.db.ProcedureType
+import com.example.dogtracker.data.db.displayEmoji
 import com.example.dogtracker.data.repo.DueItem
 import com.example.dogtracker.domain.calendar.CalendarPeriod
 import com.example.dogtracker.domain.calendar.CalendarView
@@ -68,8 +69,6 @@ import com.example.dogtracker.ui.components.NotificationsOffBanner
 import com.example.dogtracker.ui.components.SectionHeader
 import com.example.dogtracker.ui.components.ShortDateFormatter
 import com.example.dogtracker.ui.components.UndoSnackbarEffect
-import com.example.dogtracker.ui.components.categoryColor
-import com.example.dogtracker.ui.components.procedureIcon
 import com.example.dogtracker.ui.components.procedureName
 import com.example.dogtracker.ui.components.rememberShortDateFormatter
 import com.example.dogtracker.ui.theme.Dimens
@@ -249,7 +248,7 @@ fun TodayContent(
                 DueCard(
                     title = procedureName(entry.item.procedureType),
                     subtitle = overdueSubtitle(entry, state.today, dates),
-                    icon = procedureIcon(entry.item.procedureType),
+                    emoji = entry.item.procedureType.displayEmoji,
                     overdue = true,
                     onMarkDone = { onMarkDone(entry.item.procedureType) },
                 )
@@ -262,7 +261,7 @@ fun TodayContent(
                 DueCard(
                     title = procedureName(entry.item.procedureType),
                     subtitle = upcomingSubtitle(entry, dates),
-                    icon = procedureIcon(entry.item.procedureType),
+                    emoji = entry.item.procedureType.displayEmoji,
                     overdue = false,
                     onMarkDone = { onMarkDone(entry.item.procedureType) },
                 )
@@ -271,13 +270,14 @@ fun TodayContent(
                 DueRow(
                     title = procedureName(entry.item.procedureType),
                     trailingText = dates.dayMonth(entry.item.dueDate!!, state.today),
-                    dotColor = categoryColor(entry.item.procedureType.category),
+                    emoji = entry.item.procedureType.displayEmoji,
                 )
             }
             rowSection(key = "never", title = R.string.section_never_done, entries = sections.neverDone) { entry ->
                 DueRow(
                     title = procedureName(entry.item.procedureType),
                     onMarkDone = { onMarkDone(entry.item.procedureType) },
+                    emoji = entry.item.procedureType.displayEmoji,
                 )
             }
         }

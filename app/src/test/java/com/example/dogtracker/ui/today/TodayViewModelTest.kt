@@ -187,7 +187,7 @@ class TodayViewModelTest {
         viewModel.showCalendarPeriod(CalendarPeriod.of(CalendarView.WEEK, today).shift(1))
         advanceUntilIdle()
         assertEquals(
-            listOf(DayMark(deworm.id, CareCategory.MEDS, MarkStatus.PLANNED)),
+            listOf(DayMark(deworm.id, CareCategory.MEDS, MarkStatus.PLANNED, "🪱")),
             viewModel.calendarMarks.value[LocalDate.of(2027, 1, 5)],
         )
 
@@ -202,7 +202,7 @@ class TodayViewModelTest {
         advanceUntilIdle()
         assertEquals(null, viewModel.calendarMarks.value[LocalDate.of(2026, 12, 30)])
         assertEquals(
-            listOf(DayMark(fleaTick.id, CareCategory.MEDS, MarkStatus.DONE)),
+            listOf(DayMark(fleaTick.id, CareCategory.MEDS, MarkStatus.DONE, "🦟")),
             viewModel.calendarMarks.value[today],
         )
     }

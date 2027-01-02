@@ -385,6 +385,7 @@
     <string name="quoted">«%1$s»</string>
     <string name="with_chevron" translatable="false">%1$s ›</string>
     <string name="date_time_separator" translatable="false">", "</string>
+    <string name="procedure_emoji_title">Эмодзи</string>
     <string name="procedure_category_title">Категория</string>
     <string name="category_meds">Лекарства</string>
     <string name="category_care">Уход</string>
@@ -400,5 +401,4 @@
     <string name="calendar_day_marks">%1$s: %2$s</string>
     <string name="calendar_today">%1$s, сегодня</string>
     <string name="calendar_marks_separator" translatable="false">"; "</string>
-    <string name="calendar_overdue_symbol" translatable="false">⚠️</string>
 </resources>

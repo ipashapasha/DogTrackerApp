@@ -63,6 +63,8 @@ data class ProcedureTypeDto(
     val keywords: List<String> = emptyList(),
     /** Added after version 1 files were first written; missing means the built-in's own or CARE. */
     val category: String? = null,
+    /** Added later too; missing means the procedure follows its category's emoji. */
+    val emoji: String? = null,
 )
 
 @Serializable
@@ -121,7 +123,7 @@ object BackupCodec {
         Dog(id, name, breed, birthDate?.let(LocalDate::parse), photo, birthDayKnown, chipNumber, tattooNumber)
 
     // lastReminderAt isn't data the user made; after a restore the daily check starts fresh.
-    fun ProcedureType.toDto() = ProcedureTypeDto(id, dogId, builtIn?.name, name, intervalDays, keywords, category.name)
+    fun ProcedureType.toDto() = ProcedureTypeDto(id, dogId, builtIn?.name, name, intervalDays, keywords, category.name, emoji)
     fun ProcedureTypeDto.toEntity(): ProcedureType {
         val builtIn = builtIn?.let(BuiltInProcedure::valueOf)
         return ProcedureType(
@@ -132,6 +134,7 @@ object BackupCodec {
             intervalDays = intervalDays,
             keywords = keywords,
             category = category?.let(CareCategory::valueOf) ?: builtIn?.category ?: CareCategory.CARE,
+            emoji = emoji,
         )
     }
 

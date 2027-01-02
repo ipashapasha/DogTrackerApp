@@ -65,4 +65,21 @@ class MigrationTest {
             }
         }
     }
+
+    @Test
+    fun migrate4To5LeavesProceduresOnTheirCategoryEmoji() {
+        helper.createDatabase(dbName, 4).use { db ->
+            db.execSQL("INSERT INTO dogs (id, name, birthDayKnown) VALUES (1, 'Арчи', 1)")
+            db.execSQL("INSERT INTO procedure_types (id, dogId, name, intervalDays, keywords, category) VALUES (4, 1, 'Уши', 14, '[]', 'VET')")
+        }
+
+        helper.runMigrationsAndValidate(dbName, 5, true, MIGRATION_4_5).use { db ->
+            db.query("SELECT name, category, emoji FROM procedure_types").use { cursor ->
+                cursor.moveToFirst()
+                assertEquals("Уши", cursor.getString(0))
+                assertEquals("VET", cursor.getString(1))
+                assertTrue(cursor.isNull(2))
+            }
+        }
+    }
 }

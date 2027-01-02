@@ -95,10 +95,6 @@ private val DarkColorScheme = darkColorScheme(
 data class ExtendedColors(
     val positive: Color,
     val positiveContainer: Color,
-    val categoryMeds: Color,
-    val categoryCare: Color,
-    val categoryVet: Color,
-    val categoryWeight: Color,
     /** Background of a segmented toggle (the calendar's week/month switch, the language switch). */
     val segmentedTrack: Color,
 )
@@ -106,20 +102,12 @@ data class ExtendedColors(
 private val LightExtendedColors = ExtendedColors(
     positive = PositiveLight,
     positiveContainer = PositiveContainerLight,
-    categoryMeds = CategoryMedsLight,
-    categoryCare = CategoryCareLight,
-    categoryVet = CategoryVetLight,
-    categoryWeight = CategoryWeightLight,
     segmentedTrack = SegmentedTrackLight,
 )
 
 private val DarkExtendedColors = ExtendedColors(
     positive = PositiveDark,
     positiveContainer = PositiveContainerDark,
-    categoryMeds = CategoryMedsDark,
-    categoryCare = CategoryCareDark,
-    categoryVet = CategoryVetDark,
-    categoryWeight = CategoryWeightDark,
     segmentedTrack = SurfaceVariantDark,
 )
 

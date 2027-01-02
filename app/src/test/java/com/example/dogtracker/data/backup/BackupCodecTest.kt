@@ -25,6 +25,7 @@ class BackupCodecTest {
     )
     private val custom = ProcedureType(
         id = 7, dogId = 1, name = "Чистка ушей", intervalDays = 14, keywords = listOf("чистка", "ушей"), category = CareCategory.VET,
+        emoji = "👂",
     )
     private val bath = ProcedureType(id = 5, dogId = 1, builtIn = BuiltInProcedure.BATH, intervalDays = 21, lastReminderAt = Instant.EPOCH)
     private val weight = Event(
@@ -62,6 +63,12 @@ class BackupCodecTest {
         assertTrue(text.contains("\"version\": 1"))
         assertTrue(text.contains("\"dueDate\": \"2027-03-14\""))
         assertFalse(text.contains("lastReminderAt"))
+    }
+
+    @Test
+    fun `files from before emoji leave procedures on their category's`() {
+        val old = Regex(""",\s*"emoji": "[^"]+"""").replace(BackupCodec.encode(file()), "")
+        assertEquals(listOf(null, null), BackupCodec.decode(old).procedureTypes.map { it.toEntity().emoji })
     }
 
     @Test

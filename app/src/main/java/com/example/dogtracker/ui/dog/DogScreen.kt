@@ -66,9 +66,11 @@ import com.example.dogtracker.R
 import com.example.dogtracker.data.db.BuiltInProcedure
 import com.example.dogtracker.data.db.Dog
 import com.example.dogtracker.data.db.ProcedureType
+import com.example.dogtracker.data.db.displayEmoji
 import com.example.dogtracker.domain.profile.PetIdentifiers
 import com.example.dogtracker.ui.components.DogAvatar
 import com.example.dogtracker.ui.components.LanguageToggle
+import com.example.dogtracker.ui.components.ProcedureEmoji
 import com.example.dogtracker.ui.components.SectionHeader
 import com.example.dogtracker.ui.components.WeightChart
 import com.example.dogtracker.ui.components.birthDateText
@@ -154,8 +156,8 @@ fun DogScreen(
     current.procedures.firstOrNull { it.id == editingProcedureId }?.let { type ->
         ProcedureSheet(
             type = type,
-            onSave = { name, days, category ->
-                viewModel.updateProcedure(type, days, name, category)
+            onSave = { name, days, category, emoji ->
+                viewModel.updateProcedure(type, days, name, category, emoji)
                 editingProcedureId = null
             },
             onDismiss = { editingProcedureId = null },
@@ -164,8 +166,8 @@ fun DogScreen(
     if (addingProcedure) {
         ProcedureSheet(
             type = null,
-            onSave = { name, days, category ->
-                viewModel.addProcedure(name.orEmpty(), days, category)
+            onSave = { name, days, category, emoji ->
+                viewModel.addProcedure(name.orEmpty(), days, category, emoji)
                 addingProcedure = false
             },
             onDismiss = { addingProcedure = false },
@@ -430,6 +432,7 @@ private fun ProcedureList(procedures: List<ProcedureType>, onEdit: (ProcedureTyp
                         .heightIn(min = 56.dp)
                         .padding(horizontal = Dimens.cardPadding, vertical = Dimens.space12),
                 ) {
+                    ProcedureEmoji(type.displayEmoji)
                     Text(
                         text = procedureName(type),
                         style = MaterialTheme.typography.bodyLarge,

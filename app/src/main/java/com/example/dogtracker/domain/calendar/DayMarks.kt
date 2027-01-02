@@ -5,14 +5,20 @@ import com.example.dogtracker.data.db.Event
 import com.example.dogtracker.data.db.EventKind
 import com.example.dogtracker.data.db.Plan
 import com.example.dogtracker.data.db.ProcedureType
+import com.example.dogtracker.data.db.displayEmoji
 import com.example.dogtracker.data.repo.DueItem
 import java.time.LocalDate
 import java.time.ZoneId
 
 enum class MarkStatus { OVERDUE, DONE, PLANNED }
 
-/** One mark under a calendar day. [typeId] is null for weight records. */
-data class DayMark(val typeId: Long?, val category: CareCategory, val status: MarkStatus)
+/** One mark under a calendar day, drawn as the procedure's [emoji]. [typeId] is null for weight records. */
+data class DayMark(
+    val typeId: Long?,
+    val category: CareCategory,
+    val status: MarkStatus,
+    val emoji: String = category.emoji,
+)
 
 /** At most this many marks are drawn under a day (the TalkBack description names them all). */
 const val MAX_MARKS_PER_DAY = 3
@@ -24,7 +30,7 @@ object DayMarks {
      * - overdue: a due date before [today] with nothing recorded since;
      * - planned: a due date from today on, then every interval after it inside the period, plus open plans.
      * Notes aren't shown, nor procedures that were never done and aren't planned.
-     * Per day: overdue first, then done, then planned, without repeating the same category and status.
+     * Per day: overdue first, then done, then planned, without repeating the same procedure and status.
      */
     fun build(
         period: CalendarPeriod,
@@ -43,7 +49,7 @@ object DayMarks {
             if (date !in period) return@forEach
             when (event.kind) {
                 EventKind.PROCEDURE -> event.procedureTypeId?.let(typesById::get)?.let { type ->
-                    marks += date to DayMark(type.id, type.category, MarkStatus.DONE)
+                    marks += date to DayMark(type.id, type.category, MarkStatus.DONE, type.displayEmoji)
                 }
                 EventKind.WEIGHT -> marks += date to DayMark(null, CareCategory.WEIGHT, MarkStatus.DONE)
                 EventKind.NOTE -> Unit
@@ -54,11 +60,11 @@ object DayMarks {
             val due = item.dueDate ?: return@forEach
             val type = item.procedureType
             if (due.isBefore(today)) {
-                if (due in period) marks += due to DayMark(type.id, type.category, MarkStatus.OVERDUE)
+                if (due in period) marks += due to DayMark(type.id, type.category, MarkStatus.OVERDUE, type.displayEmoji)
             } else {
                 var date = due
                 while (!date.isAfter(period.end)) {
-                    if (date in period) marks += date to DayMark(type.id, type.category, MarkStatus.PLANNED)
+                    if (date in period) marks += date to DayMark(type.id, type.category, MarkStatus.PLANNED, type.displayEmoji)
                     date = date.plusDays(type.intervalDays.coerceAtLeast(1).toLong())
                 }
             }
@@ -68,7 +74,7 @@ object DayMarks {
         openPlans.forEach { plan ->
             val type = typesById[plan.procedureTypeId] ?: return@forEach
             if (plan.dueDate in period && !plan.dueDate.isBefore(today)) {
-                marks += plan.dueDate to DayMark(type.id, type.category, MarkStatus.PLANNED)
+                marks += plan.dueDate to DayMark(type.id, type.category, MarkStatus.PLANNED, type.displayEmoji)
             }
         }
 

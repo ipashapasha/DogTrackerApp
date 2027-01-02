@@ -130,8 +130,14 @@ class DogViewModel(
         }
     }
 
-    /** New interval, and for a custom procedure a new name (its voice keywords follow the name) and category. */
-    fun updateProcedure(type: ProcedureType, intervalDays: Int, name: String?, category: CareCategory? = null) {
+    /** New interval, and for a custom procedure a new name (its voice keywords follow the name), category and emoji. */
+    fun updateProcedure(
+        type: ProcedureType,
+        intervalDays: Int,
+        name: String?,
+        category: CareCategory? = null,
+        emoji: String? = type.emoji,
+    ) {
         val newName = name?.trim()?.takeIf { it.isNotEmpty() && type.builtIn == null }
         viewModelScope.launch {
             scheduleRepository.updateProcedure(
@@ -140,14 +146,15 @@ class DogViewModel(
                     name = newName ?: type.name,
                     keywords = newName?.let(ScheduleRepository::keywordsFor) ?: type.keywords,
                     category = category?.takeIf { type.builtIn == null } ?: type.category,
+                    emoji = emoji.takeIf { type.builtIn == null },
                 )
             )
         }
     }
 
-    fun addProcedure(name: String, intervalDays: Int, category: CareCategory = CareCategory.CARE) {
+    fun addProcedure(name: String, intervalDays: Int, category: CareCategory = CareCategory.CARE, emoji: String? = null) {
         if (name.isBlank()) return
-        viewModelScope.launch { scheduleRepository.addCustomProcedure(name, intervalDays, category) }
+        viewModelScope.launch { scheduleRepository.addCustomProcedure(name, intervalDays, category, emoji) }
     }
 
     fun exportBackup(uri: String) = runBackup(DogNotice.EXPORTED) { backups.export(uri) }

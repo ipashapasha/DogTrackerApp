@@ -15,8 +15,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -27,7 +29,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,19 +52,22 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.dogtracker.R
 import com.example.dogtracker.data.db.BuiltInProcedure
+import com.example.dogtracker.data.db.CareCategory
 import com.example.dogtracker.data.db.Event
 import com.example.dogtracker.data.db.EventKind
 import com.example.dogtracker.data.db.EventSource
 import com.example.dogtracker.data.db.ProcedureType
+import com.example.dogtracker.data.db.displayEmoji
+import com.example.dogtracker.ui.components.ProcedureEmoji
 import com.example.dogtracker.ui.components.SectionHeader
 import com.example.dogtracker.ui.components.ShortDateFormatter
 import com.example.dogtracker.ui.components.SwipeActionsRow
+import com.example.dogtracker.ui.components.UndoSnackbarEffect
 import com.example.dogtracker.ui.components.procedureName
 import com.example.dogtracker.ui.components.rememberShortDateFormatter
-import com.example.dogtracker.ui.components.UndoSnackbarEffect
+import com.example.dogtracker.ui.theme.Dimens
 import com.example.dogtracker.ui.theme.DogShapes
 import com.example.dogtracker.ui.theme.DogTrackerTheme
-import com.example.dogtracker.ui.theme.Dimens
 import com.example.dogtracker.ui.voice.kgText
 import com.example.dogtracker.ui.voice.timeFormatter
 import java.time.Instant
@@ -309,6 +313,8 @@ private fun HistoryRow(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(start = Dimens.cardPadding, top = Dimens.space12, bottom = Dimens.space12, end = Dimens.space4),
             ) {
+                ProcedureEmoji(historyEmoji(item))
+                Spacer(Modifier.width(Dimens.space12))
                 Column(Modifier.weight(1f)) {
                     Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                     item.noteText?.let { note ->
@@ -371,6 +377,15 @@ private fun MoreMenu(title: String, editLabel: String, deleteLabel: String, onEd
         }
     }
 }
+
+/** The record's emoji: its procedure's, the scales for a weight, a memo for a note. */
+internal fun historyEmoji(item: HistoryItem): String = when (item.event.kind) {
+    EventKind.PROCEDURE -> item.type?.displayEmoji ?: CareCategory.CARE.emoji
+    EventKind.WEIGHT -> CareCategory.WEIGHT.emoji
+    EventKind.NOTE -> NOTE_EMOJI
+}
+
+private const val NOTE_EMOJI = "📝"
 
 /** "Когти", "Вес 18,6 кг", "Заметка". */
 @Composable

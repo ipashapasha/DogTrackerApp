@@ -9,7 +9,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -38,15 +38,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -62,7 +60,6 @@ import com.example.dogtracker.domain.calendar.MAX_MARKS_PER_DAY
 import com.example.dogtracker.domain.calendar.MarkStatus
 import com.example.dogtracker.domain.calendar.label
 import com.example.dogtracker.domain.calendar.switchTo
-import com.example.dogtracker.ui.components.categoryColor
 import com.example.dogtracker.ui.components.categoryName
 import com.example.dogtracker.ui.components.SegmentedToggle
 import com.example.dogtracker.ui.theme.DogShapes
@@ -281,43 +278,48 @@ private fun DayCell(
             )
         }
         Spacer(Modifier.height(2.dp))
+        val markSize = if (week) 14.dp else 11.dp
         Row(
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            horizontalArrangement = Arrangement.spacedBy(1.dp),
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.heightIn(min = 12.dp),
+            modifier = Modifier.heightIn(min = markSize + 2.dp),
         ) {
-            // One mark per category and status; the description still names every procedure.
-            marks.distinctBy { it.category to it.status }.take(MAX_MARKS_PER_DAY).forEach { MarkIcon(it) }
+            // One mark per emoji and status; the description still names every procedure.
+            marks.distinctBy { it.emoji to it.status }.take(MAX_MARKS_PER_DAY).forEach { MarkIcon(it, markSize) }
         }
     }
 }
 
+/**
+ * The procedure's emoji: as is when done, faded when planned, with an error-colored dot in the
+ * corner when overdue, so the status shows without relying on the emoji's own colors. Sized in
+ * dp: it's a mark, and large fonts already make room by growing the day number.
+ */
 @Composable
-private fun MarkIcon(mark: DayMark) {
-    val color = categoryColor(mark.category)
-    when (mark.status) {
-        MarkStatus.PLANNED -> Box(
-            Modifier
-                .size(6.dp)
-                .background(color, CircleShape),
+private fun MarkIcon(mark: DayMark, size: Dp) {
+    val fontSize = with(LocalDensity.current) { size.toSp() }
+    Box(Modifier.size(size + 2.dp), contentAlignment = Alignment.Center) {
+        Text(
+            text = mark.emoji,
+            fontSize = fontSize,
+            lineHeight = fontSize,
+            style = LocalTextStyle.current.copy(platformStyle = PlatformTextStyle(includeFontPadding = false)),
+            modifier = Modifier.alpha(if (mark.status == MarkStatus.PLANNED) PLANNED_ALPHA else 1f),
         )
-        MarkStatus.DONE -> CheckMark(color, 11.dp)
-        MarkStatus.OVERDUE -> Text(stringResource(R.string.calendar_overdue_symbol), fontSize = 10.sp, lineHeight = 12.sp)
+        if (mark.status == MarkStatus.OVERDUE) {
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .size(size * 0.5f)
+                    .background(MaterialTheme.colorScheme.surface, CircleShape)
+                    .padding(1.dp)
+                    .background(MaterialTheme.colorScheme.error, CircleShape),
+            )
+        }
     }
 }
 
-@Composable
-private fun CheckMark(color: Color, size: Dp) {
-    Canvas(Modifier.size(size)) {
-        val path = Path().apply {
-            moveTo(this@Canvas.size.width * 0.14f, this@Canvas.size.height * 0.54f)
-            lineTo(this@Canvas.size.width * 0.4f, this@Canvas.size.height * 0.78f)
-            lineTo(this@Canvas.size.width * 0.88f, this@Canvas.size.height * 0.24f)
-        }
-        // 2.4 units of a 24-unit icon, as in the mockup.
-        drawPath(path, color, style = Stroke(width = this.size.width * 2.4f / 12f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-    }
-}
+private const val PLANNED_ALPHA = 0.4f
 
 /** "30 декабря: клещи и блохи, просрочено, сегодня". */
 @Composable

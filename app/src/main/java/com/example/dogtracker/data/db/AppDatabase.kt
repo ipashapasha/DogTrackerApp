@@ -13,7 +13,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 // From version 2 on: explicit migrations only, never fallbackToDestructiveMigration.
 @Database(
     entities = [Dog::class, ProcedureType::class, Event::class, Plan::class],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -27,7 +27,7 @@ abstract class AppDatabase : RoomDatabase() {
     companion object {
         private const val NAME = "dog_tracker.db"
 
-        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
 
         fun build(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, NAME)
@@ -49,7 +49,7 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
-/** v3: a care category per procedure, for the calendar colors. Built-ins get theirs, custom ones CARE. */
+/** v3: a care category per procedure (then for the calendar colors). Built-ins get theirs, custom ones CARE. */
 val MIGRATION_2_3 = object : Migration(2, 3) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE procedure_types ADD COLUMN category TEXT NOT NULL DEFAULT 'CARE'")
@@ -67,6 +67,13 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE dogs ADD COLUMN chipNumber TEXT")
         db.execSQL("ALTER TABLE dogs ADD COLUMN tattooNumber TEXT")
+    }
+}
+
+/** v5: an emoji per procedure instead of the calendar colors; null keeps the category's. */
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE procedure_types ADD COLUMN emoji TEXT")
     }
 }
 
