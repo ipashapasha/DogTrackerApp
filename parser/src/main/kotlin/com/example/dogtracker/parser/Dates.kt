@@ -50,6 +50,13 @@ internal object Dates {
                     i += 3
                     continue
                 }
+                // "day after tomorrow"
+                text == "day" && word(i + 1) == "after" && word(i + 2) == "tomorrow" -> {
+                    date = today.plusDays(2)
+                    consumed += listOf(i, i + 1, i + 2)
+                    i += 3
+                    continue
+                }
                 // "last night"
                 text == "last" && word(i + 1) == "night" -> {
                     date = today.minusDays(1)
@@ -63,20 +70,27 @@ internal object Dates {
                     if (text == "tonight") time = Vocabulary.partsOfDay.getValue("tonight")
                     consumed += i
                 }
-                // "три дня назад", "3 days ago", "неделю назад", "a week ago"
-                relativeAgo(tokens, i) != null -> {
-                    val (days, length) = relativeAgo(tokens, i)!!
-                    date = today.minusDays(days)
+                // "три дня назад", "a week ago", "через две недели", "in 3 months"
+                relative(tokens, i, today) != null -> {
+                    val (relativeDate, length) = relative(tokens, i, today)!!
+                    date = relativeDate
                     consumed += (i until i + length)
                     i += length
                     continue
                 }
                 token.kind == TokenKind.WORD && text in Vocabulary.weekdays -> {
                     val day = Vocabulary.weekdays.getValue(text)
-                    date = today.with(TemporalAdjusters.previousOrSame(day))
                     consumed += i
-                    // "в понедельник", "on Monday", "last Monday"
-                    if (word(i - 1) in setOf("в", "во", "on", "last")) consumed += i - 1
+                    if (word(i - 1) in Vocabulary.nextWords) {
+                        // "в следующий понедельник", "next Monday": the first one after today.
+                        date = today.with(TemporalAdjusters.next(day))
+                        consumed += i - 1
+                        if (word(i - 2) in setOf("в", "во", "on")) consumed += i - 2
+                    } else {
+                        date = today.with(TemporalAdjusters.previousOrSame(day))
+                        // "в понедельник", "on Monday", "last Monday"
+                        if (word(i - 1) in setOf("в", "во", "on", "last")) consumed += i - 1
+                    }
                 }
                 // "14 марта [2020 года]"
                 token.isNumber && word(i + 1)?.let(Vocabulary::month) != null &&
@@ -138,26 +152,41 @@ internal object Dates {
         return DateInfo(date, time, dayKnown, consumed)
     }
 
-    /** (days back, token count) for "N дней назад" / "N days ago" / "неделю назад" / "a week ago". */
-    private fun relativeAgo(tokens: List<Token>, i: Int): Pair<Long, Int>? {
+    /**
+     * (date, token count) for an amount of days, weeks, months or years back from today
+     * ("N дней назад", "неделю назад", "a month ago") or ahead of it ("через N дней", "через неделю",
+     * "in a week", "in 2 months").
+     */
+    private fun relative(tokens: List<Token>, i: Int, today: LocalDate): Pair<LocalDate, Int>? {
         fun word(k: Int) = tokens.getOrNull(k)?.takeIf { it.kind == TokenKind.WORD }?.text
-        val token = tokens[i]
+        val ahead = word(i) in Vocabulary.aheadWords
+        val start = if (ahead) i + 1 else i
+        val token = tokens.getOrNull(start) ?: return null
         val (count, unitIndex) = when {
-            token.isNumber && token.intValue != null -> token.intValue!!.toLong() to i + 1
-            token.text == "a" || token.text == "one" -> 1L to i + 1
-            token.kind == TokenKind.WORD && (token.text in Vocabulary.dayUnits || token.text in Vocabulary.weekUnits) ->
-                1L to i
+            token.isNumber && token.intValue != null -> token.intValue!!.toLong() to start + 1
+            token.text == "a" || token.text == "an" || token.text == "one" -> 1L to start + 1
+            token.kind == TokenKind.WORD && isUnit(token.text) -> 1L to start
             else -> return null
         }
-        val unit = word(unitIndex) ?: return null
-        if (word(unitIndex + 1) !in Vocabulary.agoWords) return null
-        val days = when (unit) {
-            in Vocabulary.dayUnits -> count
-            in Vocabulary.weekUnits -> count * 7
-            else -> return null
+        val unit = word(unitIndex)?.takeIf(::isUnit) ?: return null
+        val length = if (ahead) {
+            unitIndex + 1 - i
+        } else {
+            if (word(unitIndex + 1) !in Vocabulary.agoWords) return null
+            unitIndex + 2 - i
         }
-        return days to (unitIndex + 2 - i)
+        val amount = if (ahead) count else -count
+        val date = when (unit) {
+            in Vocabulary.dayUnits -> today.plusDays(amount)
+            in Vocabulary.weekUnits -> today.plusWeeks(amount)
+            in Vocabulary.monthUnits -> today.plusMonths(amount)
+            else -> today.plusYears(amount)
+        }
+        return date to length
     }
+
+    private fun isUnit(text: String) = text in Vocabulary.dayUnits || text in Vocabulary.weekUnits ||
+        text in Vocabulary.monthUnits || text in Vocabulary.yearUnits
 
     /** A 4-digit year (optionally followed by "года") at [from]: (year or null, token count). */
     private fun yearAfter(tokens: List<Token>, from: Int): Pair<Int?, Int> {

@@ -135,7 +135,7 @@ class OnboardingViewModelTest {
     @Test
     fun `future dates in a last-done phrase are ignored`() = runTest {
         advanceUntilIdle()
-        say(CaptureMode.LAST_DONE, "прививка 14 марта, когти вчера")
+        say(CaptureMode.LAST_DONE, "прививка через неделю, когти вчера")
         advanceUntilIdle()
 
         val done = viewModel.uiState.value.rows.filter { it.lastDone != null }.map { it.type.id }

@@ -70,6 +70,14 @@ class PhraseParserTest {
     }
 
     @Test
+    fun `a date ahead is a correction too`() {
+        val result = PhraseParser.parse("нет, через два дня", context)
+
+        assertTrue(result.drafts.isEmpty())
+        assertEquals(DateCorrection(now.toLocalDate().plusDays(2), null), result.dateCorrection)
+    }
+
+    @Test
     fun `date and part of day correction`() {
         val result = PhraseParser.parse("нет, вчера вечером", context)
         assertEquals(DateCorrection(now.toLocalDate().minusDays(1), LocalTime.of(20, 0)), result.dateCorrection)

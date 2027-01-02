@@ -290,6 +290,21 @@ class VoiceViewModelTest {
     }
 
     @Test
+    fun `a procedure said for next week is a plan, not done today`() = runTest {
+        val vm = viewModel()
+        vm.submitText("прививка через неделю")
+        advanceUntilIdle()
+        // Not saved right away: a plan gets a look first.
+        assertTrue(vm.sheet() is VoiceSheet.Confirm)
+
+        vm.saveReview()
+        advanceUntilIdle()
+
+        assertTrue(daos.events.value.isEmpty())
+        assertEquals(LocalDate.of(2027, 1, 8), daos.plans.value.single().dueDate)
+    }
+
+    @Test
     fun `date and drug can be changed by tap`() = runTest {
         val vm = viewModel()
         vm.submitText("глистогонное мильбемакс и когти")

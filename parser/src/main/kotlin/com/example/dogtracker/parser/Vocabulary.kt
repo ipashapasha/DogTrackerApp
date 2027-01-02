@@ -90,14 +90,23 @@ internal object Vocabulary {
         "sunday" to DayOfWeek.SUNDAY,
     )
 
+    /** Days back from today; negative ones are ahead ("завтра" is a plan). */
     val relativeDays = mapOf(
-        "сегодня" to 0L, "вчера" to 1L, "позавчера" to 2L,
-        "today" to 0L, "yesterday" to 1L, "tonight" to 0L,
+        "сегодня" to 0L, "вчера" to 1L, "позавчера" to 2L, "завтра" to -1L, "послезавтра" to -2L,
+        "today" to 0L, "yesterday" to 1L, "tonight" to 0L, "tomorrow" to -1L,
     )
 
     val dayUnits = setOf("день", "дня", "дней", "сутки", "суток", "day", "days")
     val weekUnits = setOf("неделю", "недели", "недель", "неделя", "week", "weeks")
+    val monthUnits = setOf("месяц", "месяца", "месяцев", "month", "months")
+    val yearUnits = setOf("год", "года", "лет", "year", "years")
     val agoWords = setOf("назад", "ago")
+
+    /** "через неделю", "in a week": the amount that follows is ahead of today. */
+    val aheadWords = setOf("через", "in")
+
+    /** "в следующий понедельник", "next Monday". */
+    val nextWords = setOf("следующий", "следующую", "следующее", "следующая", "next")
 
     val partsOfDay = mapOf(
         "утром" to LocalTime.of(9, 0), "утра" to LocalTime.of(9, 0),

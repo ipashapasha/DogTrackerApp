@@ -44,7 +44,7 @@ class PhraseTableTest(private val case: Case) {
     data class Expected(
         val kind: DraftKind,
         val procedure: ProcedureKind? = null,
-        /** Days before today; null = don't check the date. */
+        /** Days before today (negative: ahead of it); null = don't check the date. */
         val daysAgo: Long? = 0,
         /** Null = the current time (12:00) should be kept. */
         val time: LocalTime? = null,
@@ -84,6 +84,7 @@ class PhraseTableTest(private val case: Case) {
         private val EVENING = LocalTime.of(20, 0)
         private val MORNING = LocalTime.of(9, 0)
         private val NIGHT = LocalTime.of(23, 0)
+        private val FUTURE = setOf(DraftFlag.FUTURE)
 
         private fun procedure(kind: ProcedureKind, daysAgo: Long? = 0, time: LocalTime? = null, drug: String? = null, flags: Set<DraftFlag> = emptySet()) =
             Expected(DraftKind.PROCEDURE, kind, daysAgo, time, drug = drug, flags = flags)
@@ -182,6 +183,30 @@ class PhraseTableTest(private val case: Case) {
             case("помыли лапы после прогулки", HIGH, procedure(BATH)),
             case("18 и 6", MEDIUM, weight(18.6, flags = setOf(DraftFlag.IMPLICIT_TYPE))),
             case("клещи 18 кг", MEDIUM, procedure(FLEA_TICK), weight(18.0)),
+
+            // Relative dates ahead of today are plans ("через неделю", "tomorrow"), like a future calendar date.
+            case("прививка через неделю", MEDIUM, procedure(VACCINE, -7, flags = FUTURE)),
+            case("прививка через две недели", MEDIUM, procedure(VACCINE, -14, flags = FUTURE)),
+            case("через 3 дня купание", MEDIUM, procedure(BATH, -3, flags = FUTURE)),
+            case("глистогонное через месяц", MEDIUM, procedure(DEWORM, daysBefore(LocalDate.of(2027, 2, 1)), flags = FUTURE)),
+            case("прививка через год", MEDIUM, procedure(VACCINE, daysBefore(LocalDate.of(2028, 1, 1)), flags = FUTURE)),
+            case("клещи завтра", MEDIUM, procedure(FLEA_TICK, -1, flags = FUTURE)),
+            case("купание послезавтра вечером", MEDIUM, procedure(BATH, -2, EVENING, flags = FUTURE)),
+            case("прививка в следующий понедельник", MEDIUM, procedure(VACCINE, -3, flags = FUTURE)),
+            case("vaccine in a week", MEDIUM, procedure(VACCINE, -7, flags = FUTURE)),
+            case("rabies shot in 2 months", MEDIUM, procedure(VACCINE, daysBefore(LocalDate.of(2027, 3, 1)), flags = FUTURE)),
+            case("bath tomorrow morning", MEDIUM, procedure(BATH, -1, MORNING, flags = FUTURE)),
+            case("nails day after tomorrow", MEDIUM, procedure(NAILS, -2, flags = FUTURE)),
+            // "Next Friday" on a Friday is a week ahead, not today.
+            case("bath next Friday", MEDIUM, procedure(BATH, -7, flags = FUTURE)),
+            case("прививка через неделю, когти вчера", MEDIUM, procedure(VACCINE, -7, flags = FUTURE), procedure(NAILS, 1)),
+
+            // Months and years back.
+            case("глистогонное месяц назад", HIGH, procedure(DEWORM, daysBefore(LocalDate.of(2026, 12, 1)))),
+            case("прививка год назад", HIGH, procedure(VACCINE, 365)),
+            case("dewormer two months ago", HIGH, procedure(DEWORM, daysBefore(LocalDate.of(2026, 11, 1)))),
+            // "в понедельник" without "следующий" still means the last one.
+            case("прививка в понедельник", HIGH, procedure(VACCINE, 4)),
         )
     }
 }
