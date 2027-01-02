@@ -294,6 +294,8 @@
     <string name="scan_review_pick_date">укажите дату</string>
     <string name="scan_review_save">Сохранить</string>
     <string name="scan_review_fill">Заполнить</string>
+    <string name="scan_review_unreadable">Почти не читается: страница %1$s. Переснимите ближе, без бликов и при хорошем свете.</string>
+    <string name="scan_review_item">%1$s: %2$s</string>
     <string name="scan_treatment_title">Запись из паспорта</string>
     <string name="scan_message_import_failed">Не удалось сохранить. Попробуйте ещё раз.</string>
     <string name="scan_imported_profile">Профиль обновлён по паспорту</string>

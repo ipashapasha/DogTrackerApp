@@ -262,6 +262,8 @@
     <string name="scan_review_pick_date">set the date</string>
     <string name="scan_review_save">Save</string>
     <string name="scan_review_fill">Fill in</string>
+    <string name="scan_review_unreadable">Barely readable: page %1$s. Retake closer, without glare and in good light.</string>
+    <string name="scan_review_item">%1$s: %2$s</string>
     <string name="scan_treatment_title">Passport entry</string>
     <string name="scan_message_import_failed">Couldn\'t save. Please try again.</string>
     <string name="scan_imported_profile">Profile updated from the passport</string>

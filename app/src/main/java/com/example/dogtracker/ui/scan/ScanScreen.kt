@@ -79,7 +79,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -90,6 +92,7 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.dogtracker.R
+import com.example.dogtracker.ui.components.CappedFontScale
 import com.example.dogtracker.domain.passport.PassportField
 import com.example.dogtracker.parser.ProcedureKind
 import com.example.dogtracker.scan.ScanPage
@@ -275,7 +278,13 @@ fun ScanContent(
 
     (state.phase as? ScanPhase.Review)?.let { phase ->
         Box(modifier.fillMaxSize()) {
-            ScanReviewContent(phase.review, phase.saving, actions, fillsForm = state.origin == ScanOrigin.ONBOARDING)
+            ScanReviewContent(
+                review = phase.review,
+                saving = phase.saving,
+                actions = actions,
+                fillsForm = state.origin == ScanOrigin.ONBOARDING,
+                unreadablePages = phase.unreadablePages,
+            )
             state.message?.let { message ->
                 MessageBanner(message, actions.onMessageShown, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 64.dp))
             }
@@ -294,7 +303,8 @@ fun ScanContent(
         }
 
         Column(Modifier.fillMaxSize()) {
-            TopBar(camera == CameraAccess.Granted, flashOn, actions)
+            // The bars have fixed-size controls; their text scales at most 1.5×.
+            CappedFontScale { TopBar(camera == CameraAccess.Granted, flashOn, actions) }
             Box(
                 Modifier
                     .weight(1f)
@@ -306,7 +316,7 @@ fun ScanContent(
                     else -> CameraPermission(blocked = camera == CameraAccess.Blocked, actions)
                 }
             }
-            BottomBar(state, camera == CameraAccess.Granted, actions, onOpenPage = { openPage = it })
+            CappedFontScale { BottomBar(state, camera == CameraAccess.Granted, actions, onOpenPage = { openPage = it }) }
         }
 
         (state.phase as? ScanPhase.Recognizing)?.let { RecognizingOverlay(it, actions.onCancelRecognition) }
@@ -598,6 +608,8 @@ private fun RecognizingOverlay(phase: ScanPhase.Recognizing, onCancel: () -> Uni
                 text = stringResource(R.string.scan_recognizing, minOf(phase.done + 1, phase.total), phase.total),
                 style = MaterialTheme.typography.titleMedium,
                 color = OnCamera,
+                // TalkBack announces each page as it's read.
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
             Spacer(Modifier.height(Dimens.space16))
             OutlinedButton(onClick = onCancel, border = BorderStroke(1.dp, OnCameraDim)) {

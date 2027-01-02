@@ -60,8 +60,8 @@ class ScanReviewContentTest {
         ),
     )
 
-    private fun show(review: PassportReview, saving: Boolean = false, fillsForm: Boolean = false) {
-        rule.setContent { DogTrackerTheme { ScanReviewContent(review, saving, actions, fillsForm = fillsForm) } }
+    private fun show(review: PassportReview, saving: Boolean = false, fillsForm: Boolean = false, unreadable: List<Int> = emptyList()) {
+        rule.setContent { DogTrackerTheme { ScanReviewContent(review, saving, actions, fillsForm = fillsForm, unreadablePages = unreadable) } }
     }
 
     private fun review() = PassportReview.from(
@@ -146,5 +146,18 @@ class ScanReviewContentTest {
         rule.onNodeWithText(string(R.string.scan_review_save)).assertDoesNotExist()
         rule.onNodeWithText(string(R.string.scan_review_fill)).performClick()
         assertEquals(listOf("save"), events)
+    }
+
+    @Test
+    fun barelyReadablePagesArePointedOut() {
+        show(review(), unreadable = listOf(1, 3))
+        rule.onNodeWithText(string(R.string.scan_review_unreadable, "2, 4")).assertExists()
+    }
+
+    @Test
+    fun talkBackKnowsWhatEachCheckboxSaves() {
+        show(review())
+        rule.onNode(isToggleable() and androidx.compose.ui.test.hasContentDescription(string(R.string.scan_review_item, string(R.string.profile_breed), "Australian Shepherd")))
+            .assertIsOn()
     }
 }

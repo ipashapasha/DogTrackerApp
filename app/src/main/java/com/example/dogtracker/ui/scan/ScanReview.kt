@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -79,6 +80,8 @@ fun ScanReviewContent(
     modifier: Modifier = Modifier,
     /** From onboarding the review fills its form ("Заполнить") rather than saving. */
     fillsForm: Boolean = false,
+    /** Pages (indices) that gave almost no text: suggested for a retake. */
+    unreadablePages: List<Int> = emptyList(),
 ) {
     var editingField by rememberSaveable { mutableStateOf<PassportField?>(null) }
     var editingTreatment by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -107,6 +110,17 @@ fun ScanReviewContent(
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (unreadablePages.isNotEmpty()) {
+                    Spacer(Modifier.padding(top = Dimens.space12))
+                    Surface(shape = DogShapes.card, color = MaterialTheme.colorScheme.errorContainer, modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = stringResource(R.string.scan_review_unreadable, unreadablePages.joinToString { "${it + 1}" }),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.padding(Dimens.cardPadding),
+                        )
+                    }
+                }
             }
             if (review.fields.isNotEmpty()) {
                 item { SectionHeader(stringResource(R.string.scan_review_profile), modifier = Modifier.padding(top = Dimens.space24, bottom = Dimens.space12)) }
@@ -210,12 +224,21 @@ private fun displayValue(field: PassportField, value: String): String = when (fi
     else -> value
 }
 
-/** Checkbox plus a tappable value; the checkbox and the text are separate targets. */
+/**
+ * Checkbox plus a tappable value; the checkbox and the text are separate targets. [description]
+ * tells TalkBack what the checkbox saves ("Порода: Австралийская овчарка").
+ */
 @Composable
-private fun ReviewRow(checked: Boolean, onToggle: () -> Unit, onEdit: () -> Unit, content: @Composable () -> Unit) {
-    // Its own semantics node: TalkBack reads the checkbox with its row's text.
+private fun ReviewRow(checked: Boolean, description: String, onToggle: () -> Unit, onEdit: () -> Unit, content: @Composable () -> Unit) {
+    // Its own semantics node, so the row's checkbox and text stay together.
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().semantics { }) {
-        Checkbox(checked = checked, onCheckedChange = { onToggle() }, modifier = Modifier.padding(start = Dimens.space4))
+        Checkbox(
+            checked = checked,
+            onCheckedChange = { onToggle() },
+            modifier = Modifier
+                .padding(start = Dimens.space4)
+                .semantics { contentDescription = description },
+        )
         Column(
             Modifier
                 .weight(1f)
@@ -229,9 +252,11 @@ private fun ReviewRow(checked: Boolean, onToggle: () -> Unit, onEdit: () -> Unit
 
 @Composable
 private fun FieldRow(field: FieldReview, onToggle: () -> Unit, onEdit: () -> Unit) {
-    ReviewRow(checked = field.apply, onToggle = onToggle, onEdit = onEdit) {
-        Text(stringResource(field.field.label()), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(displayValue(field.field, field.value), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+    val label = stringResource(field.field.label())
+    val value = displayValue(field.field, field.value)
+    ReviewRow(checked = field.apply, description = stringResource(R.string.scan_review_item, label, value), onToggle = onToggle, onEdit = onEdit) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         field.current?.let {
             Text(
                 stringResource(R.string.scan_review_now, displayValue(field.field, it)),
@@ -248,12 +273,15 @@ private fun FieldRow(field: FieldReview, onToggle: () -> Unit, onEdit: () -> Uni
 @Composable
 private fun TreatmentRow(treatment: TreatmentReview, today: LocalDate, onToggle: () -> Unit, onEdit: () -> Unit) {
     val dates = rememberShortDateFormatter()
-    ReviewRow(checked = treatment.selected, onToggle = onToggle, onEdit = onEdit) {
-        Text(
-            stringResource(builtInProcedureName(BuiltInProcedure.valueOf(treatment.kind.name))),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    val kind = stringResource(builtInProcedureName(BuiltInProcedure.valueOf(treatment.kind.name)))
+    val date = treatment.date?.let { dates.dayMonth(it, today) } ?: stringResource(R.string.scan_review_pick_date)
+    ReviewRow(
+        checked = treatment.selected,
+        description = stringResource(R.string.scan_review_item, kind, "${treatment.drug}, $date"),
+        onToggle = onToggle,
+        onEdit = onEdit,
+    ) {
+        Text(kind, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(treatment.drug, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         when {
             treatment.date == null -> Text(

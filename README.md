@@ -2,7 +2,7 @@
 
 An offline Android app for looking after your pet. You say what you did ("gave a flea pill yesterday evening", "weight eighteen point six") and the app records it, works out when each procedure is due next and reminds you. It also has a keyboard and one-tap marks for when speaking isn't convenient.
 
-The app needs no account and makes no network requests. Speech is recognized on the phone, and audio is never stored or sent anywhere.
+The app needs no account and has no network access at all (it doesn't even hold the INTERNET permission). Speech and passport photos are recognized on the phone; audio and photos are never stored or sent anywhere.
 
 ## Features
 
@@ -13,7 +13,8 @@ The app needs no account and makes no network requests. Speech is recognized on 
 - **What's coming up.** Flea and tick treatment, deworming, vaccinations, nail trims and baths, each with its own interval, plus procedures you add yourself. Overdue, this week and later are grouped on the main screen, and a procedure is marked done with one tap.
 - **Reminders.** A daily notification (around 10:00) for procedures that are due or overdue, with a "Mark done" action.
 - **Timeline.** All records grouped by day, with filters. Swipe a record to edit or delete it; deleting can be undone.
-- **Pet profile.** Photo, breed, birth date, a yearly weight chart and the procedure intervals. A short voice onboarding fills in the profile from a single phrase.
+- **Pet profile.** Photo, breed, birth date, microchip and tattoo numbers, a yearly weight chart and the procedure intervals. A short voice onboarding fills in the profile from a single phrase.
+- **Passport scan.** Photograph the pages of the paper pet passport with the in-app camera (or pick photos from the gallery). The app reads them on the phone and suggests the breed, the chip number (from its barcode), the tattoo and the history of vaccinations and parasite treatments. Everything is shown for review first: handwriting reads poorly, so those values are marked for checking and missing dates are asked for. Works from the Pet tab and from onboarding; the page photos are deleted afterwards.
 - **Backup.** Save all data to a JSON file through the system file picker (the phone, Google Drive or any other provider) and restore it later.
 - **Accessibility.** Dark theme, TalkBack labels and actions, and layouts that hold up at large font sizes.
 
@@ -24,6 +25,7 @@ The app needs no account and makes no network requests. Speech is recognized on 
 - Room for storage (schemas exported to `app/schemas/`), DataStore for settings
 - WorkManager for reminders
 - Android `SpeechRecognizer` (on-device recognition on Android 12+)
+- CameraX for the passport camera; ML Kit text recognition and barcode scanning with bundled models (no downloads, no network)
 - kotlinx.serialization for the backup file
 - No dependency injection framework: a hand-written `AppContainer`
 
@@ -35,8 +37,9 @@ Android 11 (API 30) or newer is required; the app targets API 37.
   - `data/` has the Room database, repositories, settings, photo storage and backup;
   - `ui/` has the Compose screens (Today, Timeline, Pet, onboarding) and the voice sheets;
   - `voice/` wraps the speech recognizer;
+  - `scan/` stores the passport page photos and runs text recognition on them;
   - `reminders/` holds the WorkManager worker, notifications and receivers.
-- `parser/` is a pure Kotlin module (no Android dependencies) that turns a phrase into draft records. Its tests run on the plain JVM.
+- `parser/` is a pure Kotlin module (no Android dependencies) that turns a phrase into draft records, and the recognized text of passport pages into a draft profile and treatment history. Its tests run on the plain JVM.
 
 ## Building and testing
 

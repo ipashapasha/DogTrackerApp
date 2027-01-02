@@ -49,8 +49,11 @@ sealed interface ScanPhase {
 
     data class Recognizing(val done: Int, val total: Int) : ScanPhase
 
-    /** What the pages gave, for the user to check and correct before saving. */
-    data class Review(val review: PassportReview, val saving: Boolean = false) : ScanPhase
+    /**
+     * What the pages gave, for the user to check and correct before saving. [unreadablePages]
+     * (indices) gave almost no text: likely blurred, glaring or too far away.
+     */
+    data class Review(val review: PassportReview, val saving: Boolean = false, val unreadablePages: List<Int> = emptyList()) : ScanPhase
 }
 
 /** "Добавлено из паспорта…" with an undo, shown after the scan closed. */
@@ -168,7 +171,8 @@ class ScanViewModel(
                 // A few dozen lines: quick enough for the main thread.
                 val draft = PassportParser.parse(results, today(), lang)
                 recorded = imports.recorded()
-                session.update { it.copy(phase = ScanPhase.Review(imports.review(draft, today()))) }
+                val unreadable = results.indices.filter { results[it].lines.size < MIN_READABLE_LINES }
+                session.update { it.copy(phase = ScanPhase.Review(imports.review(draft, today()), unreadablePages = unreadable)) }
             }
         }
     }
@@ -281,6 +285,9 @@ class ScanViewModel(
     companion object {
         /** A passport has fewer pages worth scanning; this keeps memory and recognition time in check. */
         const val MAX_PAGES = 20
+
+        /** A passport page has a title and labels at least; fewer lines means it wasn't really read. */
+        const val MIN_READABLE_LINES = 3
 
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {

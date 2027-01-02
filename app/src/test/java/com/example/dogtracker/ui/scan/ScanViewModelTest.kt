@@ -79,7 +79,9 @@ class ScanViewModelTest {
     private val recognizer = PageRecognizer { page ->
         gate?.await()
         if (page.id in failing) error("unreadable")
-        PageText(1000, 1000, listOf(TextLine("page ${page.id}", Box(300, 100, 500, 130)), TextLine("Nobivac Rabies", Box(300, 200, 500, 230))))
+        val lines = listOf(TextLine("page ${page.id}", Box(300, 100, 500, 130)), TextLine("Nobivac Rabies", Box(300, 200, 500, 230)))
+        // Page 2 has a label more, so it counts as read; page 1 barely does.
+        PageText(1000, 1000, if (page.id == 2L) lines + TextLine("Name of vaccine", Box(300, 50, 500, 80)) else lines)
     }
     private lateinit var viewModel: ScanViewModel
 
@@ -231,7 +233,8 @@ class ScanViewModelTest {
         gate!!.complete(Unit)
         advanceUntilIdle()
         assertEquals(listOf("page 1", "page 2"), dumps.single().map { it.lines.first().text })
-        // What the parser made of them, for review.
+        // What the parser made of them, for review; the nearly empty first page is pointed out.
+        assertEquals(listOf(0), (state().phase as ScanPhase.Review).unreadablePages)
         val review = (state().phase as ScanPhase.Review).review
         assertEquals(listOf("Nobivac Rabies", "Nobivac Rabies"), review.treatments.map { it.drug })
     }
