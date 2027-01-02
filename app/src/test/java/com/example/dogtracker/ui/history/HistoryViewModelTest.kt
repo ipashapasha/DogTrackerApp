@@ -23,6 +23,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -39,6 +40,7 @@ class HistoryViewModelTest {
     private lateinit var viewModel: HistoryViewModel
 
     private val vaccine = ProcedureType(id = 1, dogId = 1, builtIn = BuiltInProcedure.VACCINE, intervalDays = 365)
+    private val bathType = ProcedureType(id = 2, dogId = 1, builtIn = BuiltInProcedure.BATH, intervalDays = 21)
     private val vaccination = Event(
         id = 10, dogId = 1, kind = EventKind.PROCEDURE, procedureTypeId = 1, at = Instant.parse("2026-12-31T10:00:00Z"),
         drug = "нобивак", source = EventSource.VOICE, createdAt = now,
@@ -47,12 +49,17 @@ class HistoryViewModelTest {
         id = 11, dogId = 1, kind = EventKind.WEIGHT, at = Instant.parse("2026-12-30T10:00:00Z"),
         weightGrams = 18_597, rawValue = "41 lb", source = EventSource.VOICE, createdAt = now,
     )
+    // Saved before grooming got notes: the remark ended up as a drug.
+    private val bath = Event(
+        id = 12, dogId = 1, kind = EventKind.PROCEDURE, procedureTypeId = 2, at = Instant.parse("2026-12-29T10:00:00Z"),
+        drug = "шампунем", source = EventSource.VOICE, createdAt = now,
+    )
 
     @Before
     fun setUp() {
         Dispatchers.setMain(StandardTestDispatcher())
-        daos.types.value = listOf(vaccine)
-        daos.events.value = listOf(vaccination, weight)
+        daos.types.value = listOf(vaccine, bathType)
+        daos.events.value = listOf(vaccination, weight, bath)
         // The vaccination closed this plan.
         daos.plans.value = listOf(Plan(id = 20, dogId = 1, procedureTypeId = 1, dueDate = LocalDate.of(2026, 12, 31), doneEventId = 10))
         val dogs = DogRepository(daos.dogDao)
@@ -82,7 +89,7 @@ class HistoryViewModelTest {
 
         viewModel.delete(item(10))
         advanceUntilIdle()
-        assertEquals(listOf(11L), daos.events.value.map { it.id })
+        assertEquals(listOf(11L, 12L), daos.events.value.map { it.id })
         assertNull(daos.plans.value.single().doneEventId)
 
         viewModel.undoDelete(state().deleted!!)
@@ -109,6 +116,36 @@ class HistoryViewModelTest {
         assertEquals("Рабиджен", edited.drug)
         assertEquals(now, edited.editedAt)
         assertNull(state().editing)
+    }
+
+    @Test
+    fun `vaccinations show a drug, grooming shows a note`() = runTest {
+        collectState()
+        advanceUntilIdle()
+
+        assertTrue(item(10).showsDrug)
+        assertNull(item(10).noteText)
+        assertFalse(item(12).showsDrug)
+        assertEquals("шампунем", item(12).noteText)
+    }
+
+    @Test
+    fun `a grooming edit saves the note and drops the old drug`() = runTest {
+        collectState()
+        advanceUntilIdle()
+
+        // What the sheet passes for grooming: a blank drug and the note field.
+        viewModel.saveEdit(item(12), item(12).localAt, "", null, " новый шампунь ")
+        advanceUntilIdle()
+        var edited = daos.events.value.first { it.id == 12L }
+        assertEquals("новый шампунь", edited.note)
+        assertNull(edited.drug)
+
+        viewModel.saveEdit(item(12), item(12).localAt, "", null, "  ")
+        advanceUntilIdle()
+        edited = daos.events.value.first { it.id == 12L }
+        assertNull(edited.note)
+        assertNull(item(12).noteText)
     }
 
     @Test

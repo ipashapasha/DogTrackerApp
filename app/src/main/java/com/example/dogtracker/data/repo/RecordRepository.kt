@@ -60,7 +60,9 @@ class RecordRepository(
                             kind = EventKind.PROCEDURE,
                             procedureTypeId = type.id,
                             at = at,
-                            drug = draft.drug,
+                            drug = draft.drug.takeIf { type.category.takesDrug },
+                            // A word after "помыли" is a remark, not a drug ("помыли новым шампунем").
+                            note = if (type.category.takesDrug) draft.note else draft.note ?: draft.drug,
                             source = source,
                             createdAt = created,
                         )

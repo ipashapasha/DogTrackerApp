@@ -21,7 +21,22 @@ data class HistoryItem(
     /** Null for weights and notes, or when the procedure type is gone. */
     val type: ProcedureType?,
     val weightChange: WeightChange? = null,
-)
+) {
+    /** A procedure described by its drug: medications and vaccinations (and ones whose type is gone). */
+    val showsDrug: Boolean
+        get() = event.kind == EventKind.PROCEDURE && type?.category?.takesDrug != false
+
+    /**
+     * The text under the title: a note record's text, or a grooming procedure's note. Older grooming
+     * records may have their remark saved as a drug, so that counts too.
+     */
+    val noteText: String?
+        get() = when {
+            event.kind == EventKind.NOTE -> event.note
+            event.kind == EventKind.PROCEDURE && !showsDrug -> event.note ?: event.drug
+            else -> null
+        }
+}
 
 data class HistoryDay(val date: LocalDate, val items: List<HistoryItem>)
 

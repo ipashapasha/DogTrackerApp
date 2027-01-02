@@ -168,6 +168,8 @@
     <string name="history_edit_title">Edit record</string>
     <string name="history_weight_field">Weight</string>
     <string name="history_note_field">Note text</string>
+    <string name="procedure_note">Note</string>
+    <string name="procedure_note_hint">For example: new shampoo</string>
     <string name="history_save">Save</string>
     <string name="dog_unnamed">Your pet</string>
     <string name="dog_born">born %1$s</string>

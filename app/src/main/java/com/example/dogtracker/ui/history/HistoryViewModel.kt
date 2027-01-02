@@ -91,18 +91,18 @@ class HistoryViewModel(
         editingId.value = null
     }
 
-    /** Only the fields that make sense for the record's kind are passed; the rest stay as they were. */
+    /** Only the fields the sheet shows are passed (blank clears them); null ones stay as they were. */
     fun saveEdit(item: HistoryItem, at: LocalDateTime, drug: String?, weightGrams: Int?, note: String?) {
         val event = item.event
         val weightChanged = weightGrams != null && weightGrams != event.weightGrams
         // The date picker stops at today, but today with a later hour would still be in the future.
         val updated = event.copy(
             at = minOf(at.atZone(zone()).toInstant(), now()),
-            drug = drug?.trim()?.takeIf { it.isNotEmpty() },
+            drug = if (drug != null) drug.trim().takeIf { it.isNotEmpty() } else event.drug,
             weightGrams = weightGrams ?: event.weightGrams,
             // "41 lb" no longer describes a corrected value.
             rawValue = if (weightChanged) null else event.rawValue,
-            note = note?.trim()?.takeIf { it.isNotEmpty() } ?: event.note,
+            note = if (note != null) note.trim().takeIf { it.isNotEmpty() } else event.note,
         )
         editingId.value = null
         viewModelScope.launch { eventRepository.update(updated) }

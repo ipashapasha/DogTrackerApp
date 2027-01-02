@@ -263,6 +263,10 @@ class VoiceViewModel(
         review.update(index) { DraftEdits.withDrug(it, drug) }
     }
 
+    fun setDraftNote(index: Int, note: String?) = editReview { review ->
+        review.update(index) { DraftEdits.withNote(it, note) }
+    }
+
     /** A weight picked or typed on the clarification sheet. */
     fun chooseWeight(grams: Int) {
         val current = review ?: return

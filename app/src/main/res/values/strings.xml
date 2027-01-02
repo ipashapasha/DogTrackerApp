@@ -188,6 +188,8 @@
     <string name="history_edit_title">Изменить запись</string>
     <string name="history_weight_field">Вес</string>
     <string name="history_note_field">Текст заметки</string>
+    <string name="procedure_note">Заметка</string>
+    <string name="procedure_note_hint">Например: новый шампунь</string>
     <string name="history_save">Сохранить</string>
     <string name="dog_unnamed">Ваш питомец</string>
     <string name="dog_born">род. %1$s</string>

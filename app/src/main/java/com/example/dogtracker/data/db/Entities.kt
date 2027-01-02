@@ -36,7 +36,11 @@ enum class CareCategory {
     VET,
 
     /** Weight records; not a procedure category. */
-    WEIGHT,
+    WEIGHT;
+
+    /** Medications and vaccinations are recorded with a drug; grooming gets an optional note instead. */
+    val takesDrug: Boolean
+        get() = this == MEDS || this == VET
 }
 
 /** Procedures that ship with the app. Display names come from string resources by key. */

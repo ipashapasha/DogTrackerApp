@@ -244,10 +244,13 @@ internal fun ConfirmContent(review: Review, types: List<ProcedureType>, actions:
     }
     editingDrug?.let { index ->
         review.drafts.getOrNull(index)?.let { item ->
-            DrugDialog(
-                initial = item.draft.drug.orEmpty(),
+            val takesDrug = item.draft.takesDrug(types)
+            TextFieldDialog(
+                title = stringResource(if (takesDrug) R.string.voice_drug else R.string.procedure_note),
+                hint = stringResource(if (takesDrug) R.string.voice_drug_hint else R.string.procedure_note_hint),
+                initial = if (takesDrug) item.draft.drug.orEmpty() else item.draft.groomingNote.orEmpty(),
                 onDone = {
-                    actions.onDraftDrug(index, it)
+                    if (takesDrug) actions.onDraftDrug(index, it) else actions.onDraftNote(index, it)
                     editingDrug = null
                 },
                 onDismiss = { editingDrug = null },
@@ -350,11 +353,13 @@ private fun DraftCard(
                 onClick = onEditDate,
             )
             if (draft.kind == DraftKind.PROCEDURE) {
-                val drug = draft.drug
+                // Medications and vaccinations have a drug; grooming has an optional note instead.
+                val takesDrug = draft.takesDrug(types)
+                val text = if (takesDrug) draft.drug else draft.groomingNote
                 CardRow(
-                    label = stringResource(R.string.voice_drug),
-                    value = drug ?: stringResource(R.string.voice_drug_add),
-                    valueColor = if (drug == null) colors.primary else colors.onSurface,
+                    label = stringResource(if (takesDrug) R.string.voice_drug else R.string.procedure_note),
+                    value = text ?: stringResource(R.string.voice_drug_add),
+                    valueColor = if (text == null) colors.primary else colors.onSurface,
                     onClick = onEditDrug,
                 )
                 if (type != null && !future) {
@@ -473,17 +478,25 @@ internal fun DateTimeDialog(
     }
 }
 
+/** Whether this procedure draft is recorded with a drug; unknown types keep the drug. */
+private fun Draft.takesDrug(types: List<ProcedureType>): Boolean =
+    procedure?.let { RecordRepository.resolve(it, types) }?.category?.takesDrug != false
+
+/** A grooming draft's note; a word the parser took for a drug is saved as the note (RecordRepository). */
+private val Draft.groomingNote: String?
+    get() = note ?: drug
+
 @Composable
-internal fun DrugDialog(initial: String, onDone: (String?) -> Unit, onDismiss: () -> Unit) {
+internal fun TextFieldDialog(title: String, hint: String, initial: String, onDone: (String?) -> Unit, onDismiss: () -> Unit) {
     var text by rememberSaveable { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.voice_drug)) },
+        title = { Text(title) },
         text = {
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it },
-                placeholder = { Text(stringResource(R.string.voice_drug_hint)) },
+                placeholder = { Text(hint) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { onDone(text) }),

@@ -103,6 +103,7 @@ class VoiceSheetActions(
     val onToggleDraft: (index: Int) -> Unit = {},
     val onDraftDate: (index: Int, LocalDate?, LocalTime?) -> Unit = { _, _, _ -> },
     val onDraftDrug: (index: Int, String?) -> Unit = { _, _ -> },
+    val onDraftNote: (index: Int, String?) -> Unit = { _, _ -> },
     /** "Исправить" / "Сказать ещё раз" on review: the next phrase edits the drafts. */
     val onCorrect: () -> Unit = {},
     val onSaveReview: () -> Unit = {},
@@ -179,6 +180,7 @@ fun VoiceSheetHost(viewModel: VoiceViewModel) {
         onToggleDraft = viewModel::toggleDraft,
         onDraftDate = viewModel::setDraftDate,
         onDraftDrug = viewModel::setDraftDrug,
+        onDraftNote = viewModel::setDraftNote,
         onCorrect = { viewModel.startCorrection(micPermission()) },
         onSaveReview = viewModel::saveReview,
         onChooseWeight = viewModel::chooseWeight,

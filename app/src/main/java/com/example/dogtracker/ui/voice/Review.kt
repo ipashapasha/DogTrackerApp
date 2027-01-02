@@ -53,6 +53,10 @@ object DraftEdits {
     fun withDrug(draft: Draft, drug: String?): Draft =
         draft.copy(drug = drug?.trim()?.takeIf { it.isNotEmpty() }, flags = draft.flags - DraftFlag.NEW_WORD)
 
+    /** A grooming procedure's note; it replaces a word the parser took for a drug. */
+    fun withNote(draft: Draft, note: String?): Draft =
+        draft.copy(note = note?.trim()?.takeIf { it.isNotEmpty() }, drug = null, flags = draft.flags - DraftFlag.NEW_WORD)
+
     /**
      * Applies a phrase said during review to the drafts instead of creating new records.
      * A lone date moves every selected draft; a weight replaces the weight; a procedure

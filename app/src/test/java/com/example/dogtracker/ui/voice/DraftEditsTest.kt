@@ -94,4 +94,15 @@ class DraftEditsTest {
         assertFalse(DraftFlag.NEW_WORD in edited.flags)
         assertNull(DraftEdits.withDrug(draft, " ").drug)
     }
+
+    @Test
+    fun `a grooming note replaces the word taken for a drug`() {
+        val draft = review("помыли шампунем").drafts.single().draft
+        assertEquals("шампунем", draft.drug)
+
+        val edited = DraftEdits.withNote(draft, " новый шампунь ")
+        assertEquals("новый шампунь", edited.note)
+        assertNull(edited.drug)
+        assertFalse(DraftFlag.NEW_WORD in edited.flags)
+    }
 }

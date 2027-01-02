@@ -295,7 +295,7 @@ private fun HistoryRow(
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                    item.event.note?.takeIf { item.event.kind == EventKind.NOTE }?.let { note ->
+                    item.noteText?.let { note ->
                         Text(
                             text = stringResource(R.string.quoted, note),
                             style = MaterialTheme.typography.bodyLarge,
@@ -385,7 +385,7 @@ private fun historySubtitle(item: HistoryItem): String {
         val kg = sign + stringResource(R.string.weight_kg, String.format(locale, "%.1f", abs(change.grams) / 1000.0))
         stringResource(if (change.overMonth) R.string.history_weight_month else R.string.history_weight_previous, kg)
     }
-    val parts = listOfNotNull(timeFormatter(locale).format(item.localAt), source, event.drug, event.rawValue, change)
+    val parts = listOfNotNull(timeFormatter(locale).format(item.localAt), source, event.drug?.takeIf { item.showsDrug }, event.rawValue, change)
     return parts.joinToString(stringResource(R.string.list_separator))
 }
 

@@ -46,7 +46,10 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
 
-/** Edits the date and time and, depending on the kind, the drug, the weight or the note text. */
+/**
+ * Edits the date and time and, depending on the kind, the drug (medications, vaccinations),
+ * an optional note (grooming), the weight or the note text.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryEditSheet(
@@ -63,7 +66,7 @@ fun HistoryEditSheet(
     var weight by remember(event.id) {
         mutableStateOf(event.weightGrams?.let { String.format(locale, "%.1f", it / 1000.0) }.orEmpty())
     }
-    var note by remember(event.id) { mutableStateOf(event.note.orEmpty()) }
+    var note by remember(event.id) { mutableStateOf(item.noteText.orEmpty()) }
     var pickingDate by remember { mutableStateOf(false) }
 
     val grams = parseKgToGrams(weight)
@@ -130,7 +133,15 @@ fun HistoryEditSheet(
             Spacer(Modifier.height(Dimens.space12))
 
             when (event.kind) {
-                EventKind.PROCEDURE -> OutlinedTextField(
+                EventKind.PROCEDURE -> if (!item.showsDrug) {
+                    OutlinedTextField(
+                        value = note,
+                        onValueChange = { note = it },
+                        label = { Text(stringResource(R.string.procedure_note)) },
+                        placeholder = { Text(stringResource(R.string.procedure_note_hint)) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                } else OutlinedTextField(
                     value = drug,
                     onValueChange = { drug = it },
                     label = { Text(stringResource(R.string.voice_drug)) },
@@ -170,9 +181,14 @@ fun HistoryEditSheet(
                         close {
                             onSave(
                                 at,
-                                drug.takeIf { event.kind == EventKind.PROCEDURE },
+                                // Grooming: an old remark saved as a drug has moved into the note, so the drug clears.
+                                when {
+                                    item.showsDrug -> drug
+                                    event.kind == EventKind.PROCEDURE -> ""
+                                    else -> null
+                                },
                                 grams.takeIf { event.kind == EventKind.WEIGHT },
-                                note.takeIf { event.kind == EventKind.NOTE },
+                                note.takeIf { event.kind == EventKind.NOTE || (event.kind == EventKind.PROCEDURE && !item.showsDrug) },
                             )
                         }
                     },

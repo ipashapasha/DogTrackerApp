@@ -305,6 +305,34 @@ class VoiceViewModelTest {
     }
 
     @Test
+    fun `a word after a grooming procedure is saved as its note, not a drug`() = runTest {
+        val vm = viewModel()
+        vm.submitText("помыли шампунем")
+        advanceUntilIdle()
+        vm.saveReview()
+        advanceUntilIdle()
+
+        val bath = daos.events.value.single { it.procedureTypeId == bathId }
+        assertEquals("шампунем", bath.note)
+        assertNull(bath.drug)
+    }
+
+    @Test
+    fun `a grooming note can be changed by tap`() = runTest {
+        val vm = viewModel()
+        vm.submitText("помыли шампунем")
+        advanceUntilIdle()
+
+        vm.setDraftNote(0, "  новый шампунь ")
+        vm.saveReview()
+        advanceUntilIdle()
+
+        val bath = daos.events.value.single { it.procedureTypeId == bathId }
+        assertEquals("новый шампунь", bath.note)
+        assertNull(bath.drug)
+    }
+
+    @Test
     fun `a missing weight is asked with the last weight as an option`() = runTest {
         daos.events.value = listOf(weightEvent(18_400))
         val voice = FakeVoiceInput()
