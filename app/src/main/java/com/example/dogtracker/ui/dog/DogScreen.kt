@@ -1,5 +1,6 @@
 package com.example.dogtracker.ui.dog
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -87,6 +88,8 @@ fun DogScreen(
     contentPadding: PaddingValues = PaddingValues(),
     /** Opens the voice sheet; a bare number said there is taken as the weight. */
     onRecordWeight: () -> Unit = {},
+    /** Opens the passport scan. */
+    onScanPassport: () -> Unit = {},
     /** The app-wide host, for "Копия сохранена". */
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     viewModel: DogViewModel = viewModel(factory = DogViewModel.Factory),
@@ -133,6 +136,7 @@ fun DogScreen(
         onAddProcedure = { addingProcedure = true },
         onSaveBackup = { exportLauncher.launch(fileName) },
         onRestoreBackup = { confirmingRestore = true },
+        onScanPassport = onScanPassport,
         modifier = modifier,
         contentPadding = contentPadding,
     )
@@ -180,6 +184,7 @@ fun DogContent(
     contentPadding: PaddingValues = PaddingValues(),
     onSaveBackup: () -> Unit = {},
     onRestoreBackup: () -> Unit = {},
+    onScanPassport: () -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -190,6 +195,8 @@ fun DogContent(
     ) {
         ProfileHeader(state.dog, onEditProfile)
         IdentifiersCard(state.dog, onEditProfile)
+        Spacer(Modifier.height(Dimens.space16))
+        ScanPassportCard(onScanPassport)
         Spacer(Modifier.height(Dimens.space24))
         WeightCard(state, onRecordWeight)
         Spacer(Modifier.height(Dimens.space24))
@@ -249,6 +256,42 @@ private fun ProfileHeader(dog: Dog, onEdit: () -> Unit) {
         }
         Spacer(Modifier.width(Dimens.space8))
         OutlinedButton(onClick = onEdit) { Text(stringResource(R.string.dog_edit)) }
+    }
+}
+
+/** "Сканировать паспорт": fills the profile and history from photos of the passport pages. */
+@Composable
+private fun ScanPassportCard(onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = DogShapes.card,
+        color = MaterialTheme.colorScheme.surface,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .heightIn(min = 64.dp)
+                .padding(horizontal = Dimens.cardPadding, vertical = Dimens.space12),
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(44.dp)
+                    .background(MaterialTheme.colorScheme.primaryContainer, DogShapes.icon),
+            ) {
+                Icon(painterResource(R.drawable.ic_scan), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            }
+            Spacer(Modifier.width(Dimens.space16))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.scan_open), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                Text(
+                    stringResource(R.string.scan_open_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }
 

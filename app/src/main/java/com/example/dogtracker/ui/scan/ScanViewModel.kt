@@ -1,0 +1,158 @@
+package com.example.dogtracker.ui.scan
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.dogtracker.DogTrackerApplication
+import com.example.dogtracker.data.settings.SettingsRepository
+import com.example.dogtracker.scan.PageSource
+import com.example.dogtracker.scan.PageStore
+import com.example.dogtracker.scan.ScanPage
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.io.File
+import kotlin.coroutines.cancellation.CancellationException
+
+/** Where the scan was opened from; onboarding will fill its form with the result (step E6). */
+enum class ScanOrigin { PET, ONBOARDING }
+
+/** A one-time message on the scan screen. */
+enum class ScanMessage { SAVE_FAILED, TOO_MANY_PAGES, CAMERA_FAILED, RECOGNITION_SOON }
+
+data class ScanUiState(
+    /** Null while no scan is open. */
+    val origin: ScanOrigin? = null,
+    val pages: List<ScanPage> = emptyList(),
+    /** The page the next shot replaces ("Переснять"), by index. */
+    val retaking: Int? = null,
+    /** A shot or picked photos are being stored; the shutter waits. */
+    val saving: Boolean = false,
+    val message: ScanMessage? = null,
+    val cameraPermissionAsked: Boolean = false,
+) {
+    val isOpen get() = origin != null
+}
+
+/**
+ * One passport scan: pages photographed or picked, retaken, deleted, then recognized.
+ * Lives at the activity level so the session survives rotation; the pages are cache files
+ * removed when the scan closes.
+ */
+class ScanViewModel(
+    private val pageStore: PageStore,
+    private val settingsRepository: SettingsRepository,
+) : ViewModel() {
+    private val session = MutableStateFlow(ScanUiState())
+
+    val uiState: StateFlow<ScanUiState> =
+        combine(session, settingsRepository.cameraPermissionAsked) { state, asked -> state.copy(cameraPermissionAsked = asked) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, ScanUiState())
+
+    init {
+        // A scan the process didn't live to close leaves files behind.
+        viewModelScope.launch { pageStore.clear() }
+    }
+
+    fun open(origin: ScanOrigin) {
+        if (session.value.isOpen) return
+        session.value = ScanUiState(origin = origin)
+    }
+
+    /** Where the camera should write the next shot. */
+    fun newShotFile(): File = pageStore.newShotFile()
+
+    fun onShot(path: String) = store(listOf(PageSource.Shot(path)))
+
+    fun onPicked(uris: List<String>) {
+        val room = MAX_PAGES - session.value.pages.size + if (session.value.retaking != null) 1 else 0
+        if (uris.size > room) session.update { it.copy(message = ScanMessage.TOO_MANY_PAGES) }
+        store(uris.take(room).map { PageSource.Picked(it) })
+    }
+
+    fun onCameraFailed() = session.update { it.copy(message = ScanMessage.CAMERA_FAILED) }
+
+    fun retake(index: Int) = session.update { if (index in it.pages.indices) it.copy(retaking = index) else it }
+
+    fun cancelRetake() = session.update { it.copy(retaking = null) }
+
+    fun delete(index: Int) {
+        val page = session.value.pages.getOrNull(index) ?: return
+        session.update { state ->
+            state.copy(
+                pages = state.pages - page,
+                retaking = state.retaking?.let { r -> if (r == index) null else if (r > index) r - 1 else r },
+            )
+        }
+        viewModelScope.launch { pageStore.delete(page) }
+    }
+
+    fun recognize() = session.update { it.copy(message = ScanMessage.RECOGNITION_SOON) }
+
+    fun messageShown() = session.update { it.copy(message = null) }
+
+    fun onCameraPermissionAsked() {
+        viewModelScope.launch { settingsRepository.setCameraPermissionAsked() }
+    }
+
+    /** Ends the scan and deletes its pages. */
+    fun close() {
+        session.value = ScanUiState()
+        viewModelScope.launch { pageStore.clear() }
+    }
+
+    /** Stores [sources] in order; the first replaces the page being retaken, the rest are added. */
+    private fun store(sources: List<PageSource>) {
+        if (sources.isEmpty()) return
+        session.update { it.copy(saving = true) }
+        viewModelScope.launch {
+            try {
+                for (source in sources) {
+                    val page = try {
+                        pageStore.save(source)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        session.update { it.copy(message = ScanMessage.SAVE_FAILED) }
+                        continue
+                    }
+                    var replaced: ScanPage? = null
+                    session.update { state ->
+                        val retaking = state.retaking
+                        if (!state.isOpen) return@update state
+                        if (retaking != null && retaking in state.pages.indices) {
+                            replaced = state.pages[retaking]
+                            state.copy(pages = state.pages.toMutableList().also { it[retaking] = page }, retaking = null)
+                        } else {
+                            state.copy(pages = state.pages + page)
+                        }
+                    }
+                    // Closed while saving: the page is an orphan.
+                    if (!session.value.isOpen) pageStore.delete(page)
+                    replaced?.let { pageStore.delete(it) }
+                }
+            } finally {
+                session.update { it.copy(saving = false) }
+            }
+        }
+    }
+
+    companion object {
+        /** A passport has fewer pages worth scanning; this keeps memory and recognition time in check. */
+        const val MAX_PAGES = 20
+
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val container = (this[APPLICATION_KEY] as DogTrackerApplication).container
+                ScanViewModel(container.pageStore, container.settingsRepository)
+            }
+        }
+    }
+}

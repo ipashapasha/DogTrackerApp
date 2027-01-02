@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -26,6 +27,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -65,6 +67,7 @@ fun OnboardingScreen(
     viewModel: OnboardingViewModel,
     onSpeak: (step: OnboardingStep) -> Unit,
     modifier: Modifier = Modifier,
+    onScanPassport: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     BackHandler(enabled = state.step == OnboardingStep.LAST_DONE) { viewModel.back() }
@@ -98,7 +101,7 @@ fun OnboardingScreen(
             }
             Spacer(Modifier.height(Dimens.space16))
             when (state.step) {
-                OnboardingStep.PROFILE -> ProfileStep(viewModel, state)
+                OnboardingStep.PROFILE -> ProfileStep(viewModel, state, onScanPassport)
                 OnboardingStep.LAST_DONE -> LastDoneStep(state, viewModel::setLastDone)
             }
             Spacer(Modifier.height(Dimens.space24))
@@ -153,8 +156,19 @@ private fun YouSaidCard(phrase: String?) {
 }
 
 @Composable
-private fun ProfileStep(viewModel: OnboardingViewModel, state: OnboardingUiState) {
+private fun ProfileStep(viewModel: OnboardingViewModel, state: OnboardingUiState, onScanPassport: () -> Unit) {
     Title(stringResource(R.string.onboarding_profile_title), stringResource(R.string.onboarding_profile_body))
+    OutlinedButton(
+        onClick = onScanPassport,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = Dimens.minTouchTarget),
+    ) {
+        Icon(painterResource(R.drawable.ic_scan), contentDescription = null, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(Dimens.space8))
+        Text(stringResource(R.string.scan_onboarding))
+    }
+    Spacer(Modifier.height(Dimens.space16))
     YouSaidCard(state.phrase)
     ProfileForm(viewModel.form, showWeight = true)
     if (viewModel.form.voiceFilled.isNotEmpty()) {

@@ -15,6 +15,7 @@ import com.example.dogtracker.data.settings.SettingsRepository
 import com.example.dogtracker.data.settings.settingsDataStore
 import com.example.dogtracker.reminders.AndroidReminderNotifier
 import com.example.dogtracker.reminders.ReminderScheduler
+import com.example.dogtracker.scan.AndroidPageStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -68,6 +69,8 @@ class AppContainer(context: Context) {
     )
 
     val photoStore = PhotoStore(context)
+
+    val pageStore = AndroidPageStore(context)
 
     val backupRepository = BackupRepository(context.contentResolver, database.backupDao(), photoStore, now)
 

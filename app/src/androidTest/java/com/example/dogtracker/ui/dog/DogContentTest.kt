@@ -34,6 +34,7 @@ class DogContentTest {
 
     private val editedProcedures = mutableListOf<Long>()
     private val languages = mutableListOf<String>()
+    private var scans = 0
 
     @Before
     fun setUp() {
@@ -57,6 +58,7 @@ class DogContentTest {
                         onRecordWeight = {},
                         onEditProcedure = { editedProcedures += it.id },
                         onAddProcedure = {},
+                        onScanPassport = { scans++ },
                     )
                 }
             }
@@ -74,6 +76,12 @@ class DogContentTest {
 
         rule.onNodeWithText(context.getString(R.string.procedure_vaccine)).performScrollTo().performClick()
         assertEquals(listOf(3L), editedProcedures)
+    }
+
+    @Test
+    fun theScanCardOpensTheScan() {
+        rule.onNodeWithText(context.getString(R.string.scan_open)).performClick()
+        assertEquals(1, scans)
     }
 
     @Test

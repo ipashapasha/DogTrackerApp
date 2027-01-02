@@ -14,6 +14,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -64,6 +66,9 @@ import com.example.dogtracker.ui.onboarding.OnboardingScreen
 import com.example.dogtracker.ui.onboarding.OnboardingStep
 import com.example.dogtracker.ui.onboarding.OnboardingViewModel
 import com.example.dogtracker.ui.theme.DogTrackerTheme
+import com.example.dogtracker.ui.scan.ScanOrigin
+import com.example.dogtracker.ui.scan.ScanScreen
+import com.example.dogtracker.ui.scan.ScanViewModel
 import com.example.dogtracker.ui.today.TodayScreen
 import com.example.dogtracker.ui.voice.CaptureMode
 import com.example.dogtracker.ui.voice.VoiceSavedSnackbarEffect
@@ -100,6 +105,7 @@ private const val TAB_SLIDE_MILLIS = 320
 private const val TAB_FADE_IN_MILLIS = 260
 private const val TAB_FADE_OUT_MILLIS = 200
 private const val TAB_SLIDE_FRACTION = 12
+private const val SCAN_SLIDE_MILLIS = 280
 
 private fun NavBackStackEntry.tabIndex() =
     TopLevelDestination.entries.indexOfFirst { tab -> destination.hierarchy.any { it.hasRoute(tab.route::class) } }
@@ -134,7 +140,9 @@ private fun TabScreen(content: @Composable () -> Unit) {
 fun DogTrackerApp(
     voiceViewModel: VoiceViewModel = viewModel(factory = VoiceViewModel.Factory),
     onboardingViewModel: OnboardingViewModel = viewModel(factory = OnboardingViewModel.Factory),
+    scanViewModel: ScanViewModel = viewModel(factory = ScanViewModel.Factory),
 ) {
+    val scanState by scanViewModel.uiState.collectAsStateWithLifecycle()
     val showOnboarding by onboardingViewModel.show.collectAsStateWithLifecycle()
     val locale = LocalConfiguration.current.locales[0]
     val currentLocale by rememberUpdatedState(locale)
@@ -176,6 +184,7 @@ fun DogTrackerApp(
                     val mode = if (step == OnboardingStep.PROFILE) CaptureMode.PROFILE else CaptureMode.LAST_DONE
                     voiceViewModel.capture(mode, micPermission())
                 },
+                onScanPassport = { scanViewModel.open(ScanOrigin.ONBOARDING) },
             )
             false -> MainTabs(
                 navController = navController,
@@ -186,7 +195,17 @@ fun DogTrackerApp(
                 snackbarHostState = snackbarHostState,
                 onVoice = { voiceViewModel.onMicClick(micPermission()) },
                 onKeyboard = { voiceViewModel.openKeyboard() },
+                onScanPassport = { scanViewModel.open(ScanOrigin.PET) },
             )
+        }
+
+        // The passport scan covers the tabs or onboarding while it's open.
+        AnimatedVisibility(
+            visible = scanState.isOpen,
+            enter = slideInVertically(tween(SCAN_SLIDE_MILLIS)) { it / 4 } + fadeIn(tween(SCAN_SLIDE_MILLIS)),
+            exit = slideOutVertically(tween(SCAN_SLIDE_MILLIS)) { it / 4 } + fadeOut(tween(SCAN_SLIDE_MILLIS)),
+        ) {
+            ScanScreen(scanViewModel)
         }
 
         VoiceSheetHost(voiceViewModel)
@@ -209,6 +228,7 @@ private fun BoxScope.MainTabs(
     snackbarHostState: SnackbarHostState,
     onVoice: () -> Unit,
     onKeyboard: () -> Unit,
+    onScanPassport: () -> Unit,
 ) {
     NavHost(
         navController = navController,
@@ -229,7 +249,12 @@ private fun BoxScope.MainTabs(
         }
         composable<DogRoute> {
             TabScreen {
-                DogScreen(contentPadding = contentPadding, onRecordWeight = onVoice, snackbarHostState = snackbarHostState)
+                DogScreen(
+                    contentPadding = contentPadding,
+                    onRecordWeight = onVoice,
+                    onScanPassport = onScanPassport,
+                    snackbarHostState = snackbarHostState,
+                )
             }
         }
     }
