@@ -114,6 +114,55 @@ class OnboardingViewModelTest {
     }
 
     @Test
+    fun `next goes to the last-done step without the old phrase, back returns`() = runTest {
+        advanceUntilIdle()
+        say(CaptureMode.PROFILE, "Арчи")
+        advanceUntilIdle()
+        assertEquals(OnboardingStep.PROFILE, viewModel.uiState.value.step)
+        assertEquals("Арчи", viewModel.uiState.value.phrase)
+
+        viewModel.next()
+        advanceUntilIdle()
+        assertEquals(OnboardingStep.LAST_DONE, viewModel.uiState.value.step)
+        assertNull(viewModel.uiState.value.phrase)
+
+        viewModel.back()
+        advanceUntilIdle()
+        assertEquals(OnboardingStep.PROFILE, viewModel.uiState.value.step)
+        assertEquals("Арчи", viewModel.form.name)
+    }
+
+    @Test
+    fun `future dates in a last-done phrase are ignored`() = runTest {
+        advanceUntilIdle()
+        say(CaptureMode.LAST_DONE, "прививка 14 марта, когти вчера")
+        advanceUntilIdle()
+
+        val done = viewModel.uiState.value.rows.filter { it.lastDone != null }.map { it.type.id }
+        assertEquals(listOf(nailsId), done)
+    }
+
+    @Test
+    fun `a typed weight and a tap for today keep their source and the current time`() = runTest {
+        advanceUntilIdle()
+        viewModel.form.name = "  Бим "
+        viewModel.form.weight = "18,5"
+        viewModel.setLastDone(nailsId, today)
+        advanceUntilIdle()
+
+        viewModel.finish()
+        advanceUntilIdle()
+
+        assertEquals("Бим", daos.dogs.value.single().name)
+        val weight = daos.events.value.single { it.kind == EventKind.WEIGHT }
+        assertEquals(18_500, weight.weightGrams)
+        assertEquals(EventSource.TEXT, weight.source)
+        val nails = daos.events.value.single { it.kind == EventKind.PROCEDURE }
+        assertEquals(now, nails.at)
+        assertEquals(EventSource.TAP, nails.source)
+    }
+
+    @Test
     fun `finish saves the profile, the weight and the last-done marks`() = runTest {
         advanceUntilIdle()
         say(CaptureMode.PROFILE, "Арчи, бордер-колли, март двадцать третьего, восемнадцать кило")

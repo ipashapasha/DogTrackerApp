@@ -10,6 +10,7 @@ import com.example.dogtracker.data.repo.ParserContextRepository
 import com.example.dogtracker.data.repo.RecordRepository
 import com.example.dogtracker.data.repo.ScheduleRepository
 import com.example.dogtracker.parser.DraftFlag
+import com.example.dogtracker.parser.DraftKind
 import com.example.dogtracker.parser.Lang
 import com.example.dogtracker.testing.FakeDaos
 import com.example.dogtracker.testing.FakeSettingsRepository
@@ -330,6 +331,57 @@ class VoiceViewModelTest {
         val bath = daos.events.value.single { it.procedureTypeId == bathId }
         assertEquals("новый шампунь", bath.note)
         assertNull(bath.drug)
+    }
+
+    @Test
+    fun `a weight chosen next to other records goes back to the review`() = runTest {
+        val vm = viewModel()
+        vm.submitText("вес и когти")
+        advanceUntilIdle()
+        assertTrue(vm.sheet() is VoiceSheet.ClarifyWeight)
+
+        vm.chooseWeight(18_500)
+        advanceUntilIdle()
+
+        // Two records: they get a look before saving.
+        val review = (vm.sheet() as VoiceSheet.Confirm).review
+        assertEquals(18_500, review.drafts.first { it.draft.kind == DraftKind.WEIGHT }.draft.weightGrams)
+        assertTrue(daos.events.value.isEmpty())
+
+        vm.saveReview()
+        advanceUntilIdle()
+        assertEquals(2, daos.events.value.size)
+    }
+
+    @Test
+    fun `blank text and an empty partial are ignored`() = runTest {
+        val voice = FakeVoiceInput()
+        val vm = viewModel(voice)
+        vm.openKeyboard()
+        vm.submitText("   ")
+        advanceUntilIdle()
+        assertEquals(VoiceSheet.Typing(""), vm.sheet())
+
+        vm.onMicClick(MicPermission.GRANTED)
+        advanceUntilIdle()
+        vm.acceptPartial()
+        advanceUntilIdle()
+        assertTrue(vm.sheet() is VoiceSheet.Listening)
+        assertTrue(daos.events.value.isEmpty())
+    }
+
+    @Test
+    fun `unchecking every draft saves nothing`() = runTest {
+        val vm = viewModel()
+        vm.submitText("глистогонное мильбемакс и когти")
+        advanceUntilIdle()
+
+        vm.toggleDraft(0)
+        vm.toggleDraft(1)
+        vm.saveReview()
+        advanceUntilIdle()
+
+        assertTrue(daos.events.value.isEmpty())
     }
 
     @Test

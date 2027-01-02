@@ -100,6 +100,34 @@ class HistoryViewModelTest {
     }
 
     @Test
+    fun `a dismissed delete stays deleted and clears the message`() = runTest {
+        collectState()
+        advanceUntilIdle()
+
+        viewModel.delete(item(11))
+        advanceUntilIdle()
+        viewModel.deleteDismissed(state().deleted!!)
+        advanceUntilIdle()
+
+        assertNull(state().deleted)
+        assertTrue(daos.events.value.none { it.id == 11L })
+    }
+
+    @Test
+    fun `cancelling an edit closes the sheet and changes nothing`() = runTest {
+        collectState()
+        advanceUntilIdle()
+
+        viewModel.startEdit(item(10))
+        advanceUntilIdle()
+        viewModel.cancelEdit()
+        advanceUntilIdle()
+
+        assertNull(state().editing)
+        assertEquals(vaccination, daos.events.value.first { it.id == 10L })
+    }
+
+    @Test
     fun `an edit changes date and drug and marks the record edited`() = runTest {
         collectState()
         advanceUntilIdle()

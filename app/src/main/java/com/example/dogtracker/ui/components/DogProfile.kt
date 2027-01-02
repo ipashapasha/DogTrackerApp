@@ -90,13 +90,32 @@ fun birthDateText(date: LocalDate?, dayKnown: Boolean): String? {
     return formatter.format(date).removeSuffix(" г.")
 }
 
+/** How an interval reads: round weeks, months and a year where they fit, else a count of days. */
+sealed interface IntervalWording {
+    data object Day : IntervalWording
+    data object Week : IntervalWording
+    data object Year : IntervalWording
+    data class Weeks(val count: Int) : IntervalWording
+    data class Months(val count: Int) : IntervalWording
+    data class Days(val count: Int) : IntervalWording
+}
+
+fun intervalWording(days: Int): IntervalWording = when {
+    days == 1 -> IntervalWording.Day
+    days == 7 -> IntervalWording.Week
+    days == 365 -> IntervalWording.Year
+    days % 7 == 0 && days <= 8 * 7 -> IntervalWording.Weeks(days / 7)
+    days % 30 == 0 && days >= 60 -> IntervalWording.Months(days / 30)
+    else -> IntervalWording.Days(days)
+}
+
 /** "каждые 30 дней", "каждые 3 месяца", "каждые 4 недели", "раз в год", as in the mockup. */
 @Composable
-fun intervalText(days: Int): String = when {
-    days == 1 -> stringResource(R.string.interval_day)
-    days == 7 -> stringResource(R.string.interval_week)
-    days == 365 -> stringResource(R.string.interval_year)
-    days % 7 == 0 && days <= 8 * 7 -> pluralStringResource(R.plurals.interval_weeks, days / 7, days / 7)
-    days % 30 == 0 && days >= 60 -> pluralStringResource(R.plurals.interval_months, days / 30, days / 30)
-    else -> pluralStringResource(R.plurals.interval_days, days, days)
+fun intervalText(days: Int): String = when (val wording = intervalWording(days)) {
+    IntervalWording.Day -> stringResource(R.string.interval_day)
+    IntervalWording.Week -> stringResource(R.string.interval_week)
+    IntervalWording.Year -> stringResource(R.string.interval_year)
+    is IntervalWording.Weeks -> pluralStringResource(R.plurals.interval_weeks, wording.count, wording.count)
+    is IntervalWording.Months -> pluralStringResource(R.plurals.interval_months, wording.count, wording.count)
+    is IntervalWording.Days -> pluralStringResource(R.plurals.interval_days, wording.count, wording.count)
 }
