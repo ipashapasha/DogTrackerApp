@@ -54,6 +54,7 @@
         <item quantity="other">Overdue by %d days</item>
     </plurals>
     <string name="reminder_action_done">Mark done</string>
+    <string name="reminder_action_snooze">In an hour</string>
 
     <string name="notifications_off_title">Reminders are off</string>
     <string name="notifications_off_body">Allow notifications so you don\'t miss a procedure</string>

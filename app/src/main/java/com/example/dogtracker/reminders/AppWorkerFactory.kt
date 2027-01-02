@@ -22,6 +22,14 @@ class AppWorkerFactory(private val container: AppContainer) : WorkerFactory() {
             container.zone,
             container.reminderScheduler::scheduleNext,
         )
+        SnoozedReminderWorker::class.java.name -> SnoozedReminderWorker(
+            appContext,
+            workerParameters,
+            container.scheduleRepository,
+            container.reminderNotifier,
+            container.now,
+            container.zone,
+        )
         else -> null
     }
 }

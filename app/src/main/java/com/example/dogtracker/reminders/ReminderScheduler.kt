@@ -5,6 +5,7 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 
@@ -36,6 +37,18 @@ class ReminderScheduler(
         workManager.enqueueUniqueWork(RUN_NOW_WORK, ExistingWorkPolicy.REPLACE, request)
     }
 
+    /**
+     * "Через час" on a reminder: shows it again after [SNOOZE], if still due. A second snooze of
+     * the same procedure replaces the first. Approximate, like the daily check (no exact alarms).
+     */
+    fun snooze(procedureTypeId: Long) {
+        val request = OneTimeWorkRequestBuilder<SnoozedReminderWorker>()
+            .setInitialDelay(SNOOZE)
+            .setInputData(workDataOf(SnoozedReminderWorker.KEY_PROCEDURE_TYPE_ID to procedureTypeId))
+            .build()
+        workManager.enqueueUniqueWork(snoozeWork(procedureTypeId), ExistingWorkPolicy.REPLACE, request)
+    }
+
     private fun enqueueDaily(policy: ExistingWorkPolicy) {
         val delay = delayUntilNextRun(now().atZone(zone()))
         val request = OneTimeWorkRequestBuilder<DailyReminderWorker>()
@@ -47,5 +60,9 @@ class ReminderScheduler(
     companion object {
         const val DAILY_WORK = "daily-reminder"
         const val RUN_NOW_WORK = "reminder-run-now"
+
+        val SNOOZE: Duration = Duration.ofHours(1)
+
+        fun snoozeWork(procedureTypeId: Long) = "reminder-snooze-$procedureTypeId"
     }
 }

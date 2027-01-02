@@ -32,6 +32,24 @@ class MarkDoneReceiver : BroadcastReceiver() {
     }
 }
 
+/** "Через час" action on a reminder: hides it and shows it again in an hour if still due. */
+class SnoozeReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val procedureTypeId = intent.getLongExtra(EXTRA_PROCEDURE_TYPE_ID, -1)
+        if (procedureTypeId < 0) return
+        val container = (context.applicationContext as DogTrackerApplication).container
+        container.reminderNotifier.cancel(procedureTypeId)
+        container.reminderScheduler.snooze(procedureTypeId)
+    }
+
+    companion object {
+        private const val EXTRA_PROCEDURE_TYPE_ID = "procedureTypeId"
+
+        fun intent(context: Context, procedureTypeId: Long): Intent =
+            Intent(context, SnoozeReceiver::class.java).putExtra(EXTRA_PROCEDURE_TYPE_ID, procedureTypeId)
+    }
+}
+
 /** Moves the daily check to the new local 10:00 when the clock or time zone changes. */
 class TimeChangeReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {

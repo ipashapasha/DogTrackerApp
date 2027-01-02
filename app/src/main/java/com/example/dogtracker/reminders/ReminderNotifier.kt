@@ -65,6 +65,7 @@ class AndroidReminderNotifier(private val context: Context) : ReminderNotifier {
             .setAutoCancel(true)
             .setContentIntent(openAppIntent(type.id))
             .addAction(R.drawable.ic_check, context.getString(R.string.reminder_action_done), markDoneIntent(type.id))
+            .addAction(R.drawable.ic_snooze, context.getString(R.string.reminder_action_snooze), snoozeIntent(type.id))
             .build()
         manager.notify(notificationId(type.id), notification)
     }
@@ -82,6 +83,13 @@ class AndroidReminderNotifier(private val context: Context) : ReminderNotifier {
         context,
         notificationId(procedureTypeId),
         MarkDoneReceiver.intent(context, procedureTypeId),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    private fun snoozeIntent(procedureTypeId: Long): PendingIntent = PendingIntent.getBroadcast(
+        context,
+        notificationId(procedureTypeId),
+        SnoozeReceiver.intent(context, procedureTypeId),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 

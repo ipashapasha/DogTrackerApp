@@ -47,6 +47,11 @@
             android:name=".reminders.MarkDoneReceiver"
             android:exported="false" />
 
+        <!-- "Через час" action on reminder notifications; only our own PendingIntent sends it. -->
+        <receiver
+            android:name=".reminders.SnoozeReceiver"
+            android:exported="false" />
+
         <!-- System broadcasts exempt from implicit-broadcast limits; delivered by the system uid. -->
         <receiver
             android:name=".reminders.TimeChangeReceiver"
