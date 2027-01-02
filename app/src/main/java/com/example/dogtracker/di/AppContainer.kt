@@ -16,6 +16,7 @@ import com.example.dogtracker.data.settings.DataStoreSettingsRepository
 import com.example.dogtracker.data.settings.SettingsRepository
 import com.example.dogtracker.data.settings.settingsDataStore
 import com.example.dogtracker.reminders.AndroidReminderNotifier
+import com.example.dogtracker.reminders.ReminderActions
 import com.example.dogtracker.reminders.ReminderScheduler
 import com.example.dogtracker.scan.AndroidPageStore
 import com.example.dogtracker.scan.GeminiNanoReader
@@ -114,4 +115,6 @@ class AppContainer(context: Context) {
     val reminderNotifier = AndroidReminderNotifier(context)
 
     val reminderScheduler = ReminderScheduler(context, now, zone)
+
+    val reminderActions = ReminderActions(eventRepository, reminderNotifier, reminderScheduler::snooze)
 }

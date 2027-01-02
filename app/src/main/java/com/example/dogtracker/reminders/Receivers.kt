@@ -4,7 +4,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.example.dogtracker.DogTrackerApplication
-import com.example.dogtracker.data.db.EventSource
 import kotlinx.coroutines.launch
 
 /** "Отметить" action on a reminder: records the procedure like a tap on the Today screen. */
@@ -16,8 +15,7 @@ class MarkDoneReceiver : BroadcastReceiver() {
         val pending = goAsync()
         container.applicationScope.launch {
             try {
-                container.eventRepository.markProcedureDone(procedureTypeId, EventSource.TAP)
-                container.reminderNotifier.cancel(procedureTypeId)
+                container.reminderActions.markDone(procedureTypeId)
             } finally {
                 pending.finish()
             }
@@ -37,9 +35,7 @@ class SnoozeReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val procedureTypeId = intent.getLongExtra(EXTRA_PROCEDURE_TYPE_ID, -1)
         if (procedureTypeId < 0) return
-        val container = (context.applicationContext as DogTrackerApplication).container
-        container.reminderNotifier.cancel(procedureTypeId)
-        container.reminderScheduler.snooze(procedureTypeId)
+        (context.applicationContext as DogTrackerApplication).container.reminderActions.snooze(procedureTypeId)
     }
 
     companion object {

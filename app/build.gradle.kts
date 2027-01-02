@@ -32,6 +32,8 @@ android {
             // Phones are ARM; the x86 builds of ML Kit's native libraries (for Intel emulators and
             // Chromebooks) were a third of the APK. Debug builds keep every ABI.
             ndk {
+                // A phone app: Intel Chromebooks (x86_64) aren't a target worth 17 MB for everyone.
+                //noinspection ChromeOsAbiSupport
                 abiFilters += listOf("arm64-v8a", "armeabi-v7a")
             }
             // The app's own code and the Jetpack/Kotlin libraries; keep rules in src/main/keepRules.

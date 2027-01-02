@@ -82,4 +82,53 @@ class MigrationTest {
             }
         }
     }
+
+    /** A phone that kept the first release's database until now goes through every migration at once. */
+    @Test
+    fun migrate1To5KeepsEveryRecord() {
+        helper.createDatabase(dbName, 1).use { db ->
+            db.execSQL("INSERT INTO dogs (id, name, breed, birthDate, photoUri) VALUES (1, 'Арчи', 'бордер-колли', 19420, 'dog-1.jpg')")
+            db.execSQL("INSERT INTO procedure_types (id, dogId, builtIn, intervalDays, keywords) VALUES (1, 1, 'VACCINE', 365, '[]')")
+            db.execSQL("INSERT INTO procedure_types (id, dogId, name, intervalDays, keywords) VALUES (2, 1, 'Уши', 14, '[\"уши\"]')")
+            db.execSQL(
+                "INSERT INTO events (id, dogId, kind, procedureTypeId, at, drug, source, createdAt) " +
+                    "VALUES (10, 1, 'PROCEDURE', 1, 1767225600000, 'Nobivac', 'VOICE', 1767225600000)",
+            )
+            db.execSQL("INSERT INTO events (id, dogId, kind, at, weightGrams, source, createdAt) VALUES (11, 1, 'WEIGHT', 1767225600000, 18600, 'TEXT', 1767225600000)")
+            db.execSQL("INSERT INTO plans (id, dogId, procedureTypeId, dueDate) VALUES (5, 1, 2, 20480)")
+        }
+
+        helper.runMigrationsAndValidate(dbName, 5, true, *AppDatabase.MIGRATIONS).use { db ->
+            db.query("SELECT name, breed, birthDate, photoUri, birthDayKnown, chipNumber, tattooNumber FROM dogs").use { c ->
+                c.moveToFirst()
+                assertEquals(listOf("Арчи", "бордер-колли"), listOf(c.getString(0), c.getString(1)))
+                assertEquals(19420L, c.getLong(2))
+                assertEquals("dog-1.jpg", c.getString(3))
+                assertEquals(1, c.getInt(4))
+                assertTrue(c.isNull(5) && c.isNull(6))
+            }
+            db.query("SELECT id, name, intervalDays, keywords, category, emoji FROM procedure_types ORDER BY id").use { c ->
+                c.moveToFirst()
+                assertEquals("VET", c.getString(4))
+                assertTrue(c.isNull(5))
+                c.moveToNext()
+                assertEquals("Уши", c.getString(1))
+                assertEquals(14, c.getInt(2))
+                assertEquals("[\"уши\"]", c.getString(3))
+                assertEquals("CARE", c.getString(4))
+                assertTrue(c.isNull(5))
+            }
+            db.query("SELECT id, kind, drug, weightGrams FROM events ORDER BY id").use { c ->
+                c.moveToFirst()
+                assertEquals("Nobivac", c.getString(2))
+                c.moveToNext()
+                assertEquals(18600, c.getInt(3))
+                assertEquals(false, c.moveToNext())
+            }
+            db.query("SELECT procedureTypeId, dueDate FROM plans").use { c ->
+                c.moveToFirst()
+                assertEquals(2L to 20480L, c.getLong(0) to c.getLong(1))
+            }
+        }
+    }
 }
